@@ -109,6 +109,11 @@ export const TRANSLATIONS = {
     secondsShort: 's',
     soundOn: 'Sound On',
     soundOff: 'Muted',
+    musicOn: 'Music On',
+    musicOff: 'Music Off',
+    audioOnToast: 'Sounds & music on 🎵',
+    audioOffToast: 'Muted — tap the speaker to unmute 🔇',
+    musicHint: 'Turn on sound for an authentic Moroccan majlis atmosphere',
   },
   fr: {
     appTitle: 'Chnu Ana ?',
@@ -203,6 +208,11 @@ export const TRANSLATIONS = {
     secondsShort: 's',
     soundOn: 'Son Activé',
     soundOff: 'Muet',
+    musicOn: 'Musique Activée',
+    musicOff: 'Musique Coupée',
+    audioOnToast: 'Sons et musique activés 🎵',
+    audioOffToast: 'Muet — cliquez sur le haut-parleur 🔇',
+    musicHint: 'Activez le son pour une ambiance de majlis marocain authentique',
   },
   ma: {
     appTitle: 'شنو أنا؟',
@@ -297,6 +307,11 @@ export const TRANSLATIONS = {
     secondsShort: 'ث',
     soundOn: 'الصوت خدام',
     soundOff: 'صامت',
+    musicOn: 'الموسيقى خدامة',
+    musicOff: 'الموسيقى مسدودة',
+    audioOnToast: 'الصوت والموسيقى خدامين 🎵',
+    audioOffToast: 'الصوت مسدود — كليكي على السبيكر 🔇',
+    musicHint: 'شعل الصوت باش تحس بالجو المغربي الأصيل',
   },
 };
 

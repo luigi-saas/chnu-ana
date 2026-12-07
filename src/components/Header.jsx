@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, BookOpen, LogOut } from 'lucide-react';
+import { Volume2, VolumeX, Music2, BookOpen, LogOut } from 'lucide-react';
 import { LANGUAGES, t } from '../shared/i18n.js';
 
 export default function Header({
@@ -7,6 +7,8 @@ export default function Header({
   setLang,
   soundEnabled,
   toggleSound,
+  musicEnabled,
+  toggleMusic,
   inRoom,
   roomCode,
   onLeaveRoom,
@@ -72,11 +74,26 @@ export default function Header({
             })}
           </div>
 
+          {/* Music Toggle (ambient Moroccan majlis loop) */}
+          <button
+            onClick={toggleMusic}
+            className={`p-2 rounded-xl border transition ${
+              musicEnabled
+                ? 'bg-amber-400/15 border-amber-400/45 text-amber-300 hover:bg-amber-400/25'
+                : 'bg-slate-900/80 border-amber-400/25 text-slate-400 hover:bg-slate-800'
+            }`}
+            title={musicEnabled ? t(lang, 'musicOn') : t(lang, 'musicOff')}
+            aria-label={musicEnabled ? t(lang, 'musicOn') : t(lang, 'musicOff')}
+          >
+            <Music2 className={`w-4 h-4 ${musicEnabled ? '' : 'opacity-60'}`} />
+          </button>
+
           {/* Sound Toggle */}
           <button
             onClick={toggleSound}
             className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-amber-400/25 text-amber-300 transition"
             title={soundEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}
+            aria-label={soundEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
           </button>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Users, Bot, ArrowRight, BookOpen } from 'lucide-react';
 import { AVATARS, t } from '../shared/i18n.js';
 import { CARDS, CATEGORIES } from '../shared/cards.js';
+import { sounds } from '../utils/sounds.js';
 
 export default function HomeScreen({
   lang,
@@ -58,6 +59,16 @@ export default function HomeScreen({
             <p className="text-sm sm:text-base text-amber-50/90 max-w-2xl leading-relaxed">
               {t(lang, 'tagline')}
             </p>
+
+            {/* Audio hint */}
+            <button
+              type="button"
+              onClick={() => onEnableAudio?.()}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-amber-400/40 text-[11px] font-semibold text-amber-200 backdrop-blur-sm transition"
+            >
+              <span>🎵</span>
+              <span>{t(lang, 'musicHint')}</span>
+            </button>
 
             {/* Category Pills */}
             <div className="flex flex-wrap gap-2 pt-1">

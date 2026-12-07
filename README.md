@@ -16,6 +16,10 @@ Ask clever Yes/No questions, get live votes from the Majlis, unlock cultural clu
   - 🍲 **Moroccan Food (15):** Chicken Tagine, Friday Couscous, Pastilla, Harira, Tanjia Marrakchia, Msemen, Rfissa, Chebakia, Moroccan Mint Tea (*Atay*), Sfenj, Mechoui Roast Lamb, Bissara, Seffa Medfouna, Batbout, Orange Blossom Water (*Ma Zahra*).
   - ⭐ **Moroccan Celebrities (15):** Achraf Hakimi, Yassine Bounou, Walid Regragui, Gad Elmaleh, Jamel Debbouze, Saad Lamjarred, Samira Said, ElGrandeToto, Dizzy DROS, Ahmed Soultan, Rachid El Ouali, Tahar Ben Jelloun, Ibtissam Tiskat, Nawal El Moutawakel, Hassan El Fed (*Kebbour*).
   - 🫖 **Inanimate Moroccan Objects (15):** Berrad Teapot, Yellow Leather Babouche (*Belgha*), Red Tarbouche, Brass Fanous Lantern, Hooded Jellaba, Zellige Mosaic Tile, Hammam Kessa (*Kiis*), Amazigh Zarbia Carpet, Gnawa Guembri, Mbikhra Incense Burner, Doum Palm Sun Hat, Beldi Couscous Steamer, Hammam Bucket (*Balta*), Tea Glass (*Charb*), Clay Water Jar (*Khabia*).
+- **Friendly Moroccan Game Audio (100% synthesized — zero downloads):**
+  - Warm **Hijaz/Andalusian** melodies played on an oud-style pluck, plus **bendir**, **darbuka (tek)** and **qraqeb** percussion.
+  - Distinct friendly cues for: your turn, a new question, votes, clue reveals, correct guess, "so close!", gentle wrong guess, round start/end, and the final podium fanfare.
+  - A soft generative **majlis ambience** loop (82 BPM) plays under the game, with separate **music** and **SFX** toggles in the header (both saved to your browser).
 - **Full Multilingual Switcher (EN / FR / الدارجة):** Instant switching between **English**, **Français**, and **Moroccan Darija** (with RTL layout support), plus forgiving fuzzy-matching so guesses work in English, French, Arabic script, or Latin Darija!
 
 ---

@@ -354,7 +354,7 @@ export class GameManager {
 
       room.players.push(player);
       this.addFeedItem(room, {
-        type: 'system',
+        type: 'join',
         text: {
           en: `🫖 ${cleanName} joined the Majlis! Marhba!`,
           fr: `🫖 ${cleanName} a rejoint le Majlis ! Marhba !`,

@@ -30,7 +30,12 @@ export default function App() {
   const [avatar, setAvatar] = useState(
     () => localStorage.getItem('chnu_avatar') || 'tarbouche'
   );
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(
+    () => localStorage.getItem('chnu_sound') !== 'off'
+  );
+  const [musicEnabled, setMusicEnabled] = useState(
+    () => localStorage.getItem('chnu_music') !== 'off'
+  );
 
   const [playerToken] = useState(getOrCreatePlayerToken);
   const [room, setRoom] = useState(null);
@@ -44,6 +49,11 @@ export default function App() {
   const socketRef = useRef(null);
   const prevTurnTokenRef = useRef(null);
   const prevRoundRef = useRef(0);
+  const prevStatusRef = useRef(null);
+  const prevPlayerCountRef = useRef(0);
+  const prevFeedLengthRef = useRef(0);
+  const prevCluesRef = useRef(0);
+  const lastTickRef = useRef(-1);
 
   // Extract ?room=XXXX invite code if opened from an invite URL
   const urlRoomParam =
@@ -65,6 +75,15 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('chnu_avatar', avatar);
   }, [avatar]);
+
+  // Restore saved audio preferences. The audio context only starts after the
+  // first tap/click (browser autoplay rules), which SoundManager handles itself.
+  useEffect(() => {
+    sounds.enabled = soundEnabled;
+    sounds.musicEnabled = musicEnabled;
+    localStorage.setItem('chnu_sound', soundEnabled ? 'on' : 'off');
+    localStorage.setItem('chnu_music', musicEnabled ? 'on' : 'off');
+  }, [soundEnabled, musicEnabled]);
 
   const showToast = (msg, variant = 'info') => {
     setToast({ msg, variant });
@@ -94,7 +113,53 @@ export default function App() {
         setCrossedIds(new Set());
       }
 
-      // Play gentle Andalusian turn chime when it becomes my turn
+      // --- Friendly Moroccan sound cues -------------------------------------
+      const previousStatus = prevStatusRef.current;
+      const statusChanged = previousStatus !== nextRoom.status;
+
+      if (previousStatus === 'lobby' && nextRoom.status === 'playing') {
+        sounds.playRoundStart();
+      } else if (previousStatus === 'playing' && nextRoom.status === 'round_end') {
+        sounds.playRoundEnd();
+      } else if (nextRoom.status === 'game_over' && previousStatus !== 'game_over') {
+        sounds.playGameOver();
+      } else if (statusChanged && nextRoom.status === 'playing') {
+        sounds.playRoundStart();
+      }
+
+      // Gentle welcome chime when another player (or bot) joins the majlis
+      if (
+        nextRoom.status === 'lobby' &&
+        nextRoom.players.length > prevPlayerCountRef.current &&
+        prevPlayerCountRef.current > 0
+      ) {
+        sounds.playJoin();
+      }
+      prevPlayerCountRef.current = nextRoom.players.length;
+
+      // Soft cues for new activity in the live feed
+      const feed = nextRoom.feed || [];
+      if (feed.length > prevFeedLengthRef.current && prevFeedLengthRef.current > 0) {
+        const newest = feed[feed.length - 1];
+        if (newest?.type === 'question' && newest.playerToken !== playerToken) {
+          sounds.playQuestion();
+        } else if (newest?.type === 'chat' && newest.playerToken !== playerToken) {
+          sounds.playChat();
+        } else if (newest?.type === 'join') {
+          sounds.playJoin();
+        } else if (newest?.type === 'wrong_guess' && newest.playerToken !== playerToken) {
+          sounds.playWrong();
+        }
+      }
+      prevFeedLengthRef.current = feed.length;
+
+      // Clue reveal chime (only when *I* unlock one of my own hints)
+      const meState = nextRoom.players?.find((p) => p.token === playerToken);
+      const clueCount = meState?.myHiddenMeta?.revealedClues?.en?.length || 0;
+      if (clueCount > prevCluesRef.current) sounds.playClue();
+      prevCluesRef.current = clueCount;
+
+      // Turn chime only for the player whose turn it is
       if (
         nextRoom.status === 'playing' &&
         nextRoom.activePlayerToken === playerToken &&
@@ -102,7 +167,11 @@ export default function App() {
       ) {
         sounds.playTurn();
       }
+      if (nextRoom.activePlayerToken !== prevTurnTokenRef.current) {
+        lastTickRef.current = -1;
+      }
       prevTurnTokenRef.current = nextRoom.activePlayerToken;
+      prevStatusRef.current = nextRoom.status;
     });
 
     socket.on('celebrate_guess', () => {
@@ -113,10 +182,26 @@ export default function App() {
         origin: { y: 0.6 },
         colors: ['#F59E0B', '#10B981', '#1D4ED8', '#E11D48'],
       });
+      setTimeout(() => {
+        confetti({
+          particleCount: 60,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.7 },
+          colors: ['#F59E0B', '#FDE047', '#10B981'],
+        });
+        confetti({
+          particleCount: 60,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.7 },
+          colors: ['#F59E0B', '#FDE047', '#10B981'],
+        });
+      }, 220);
     });
 
     socket.on('close_guess', () => {
-      sounds.playPop();
+      sounds.playClose();
       showToast(t(lang, 'closeGuessToast'), 'warning');
     });
 
@@ -133,8 +218,35 @@ export default function App() {
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
-    sounds.enabled = next;
-    if (next) sounds.playPop();
+    sounds.setEnabled(next);
+    if (next) {
+      sounds.playPop();
+      if (!musicEnabled) {
+        setMusicEnabled(true);
+        sounds.setMusicEnabled(true);
+      }
+      showToast(t(lang, 'audioOnToast'));
+    } else {
+      showToast(t(lang, 'audioOffToast'));
+    }
+  };
+
+  const toggleMusic = () => {
+    const next = !musicEnabled;
+    setMusicEnabled(next);
+    sounds.setMusicEnabled(next);
+    sounds.playPop();
+    showToast(next ? t(lang, 'musicOn') : t(lang, 'musicOff'));
+  };
+
+  const enableAudio = () => {
+    sounds.init();
+    setSoundEnabled(true);
+    setMusicEnabled(true);
+    sounds.setEnabled(true);
+    sounds.setMusicEnabled(true);
+    sounds.playJoin();
+    showToast(t(lang, 'audioOnToast'));
   };
 
   const handleCreateRoom = ({ name, avatar: av, quickPlay = false }) => {
@@ -185,6 +297,8 @@ export default function App() {
         setLang={setLang}
         soundEnabled={soundEnabled}
         toggleSound={toggleSound}
+        musicEnabled={musicEnabled}
+        toggleMusic={toggleMusic}
         inRoom={Boolean(room)}
         roomCode={room?.code}
         onLeaveRoom={handleLeaveRoom}
@@ -216,6 +330,7 @@ export default function App() {
               handleCreateRoom({ name, avatar: av, quickPlay: true })
             }
             onOpenDeck={() => setShowEncyclopedia(true)}
+            onEnableAudio={enableAudio}
           />
         ) : room.status === 'lobby' ? (
           <LobbyScreen
@@ -223,7 +338,7 @@ export default function App() {
             room={room}
             myToken={playerToken}
             onAddBot={() => {
-              sounds.playPop();
+              sounds.playJoin();
               socketRef.current?.emit('add_bot');
             }}
             onRemoveBot={(botToken) => socketRef.current?.emit('remove_bot', { botToken })}
@@ -239,7 +354,7 @@ export default function App() {
             room={room}
             myToken={playerToken}
             onAskQuestion={(text) => {
-              sounds.playPop();
+              sounds.playQuestion();
               socketRef.current?.emit('ask_question', { text });
             }}
             onVoteQuestion={(questionId, vote) => {
@@ -247,15 +362,21 @@ export default function App() {
               socketRef.current?.emit('vote_question', { questionId, vote });
             }}
             onRevealClue={() => {
-              sounds.playPop();
+              sounds.playClue();
               socketRef.current?.emit('reveal_clue');
             }}
             onMakeGuess={(guess) => {
               socketRef.current?.emit('make_guess', { guess });
             }}
             onPassTurn={() => socketRef.current?.emit('pass_turn')}
-            onSendChat={(text) => socketRef.current?.emit('send_chat', { text })}
-            onNextRound={() => socketRef.current?.emit('next_round')}
+            onSendChat={(text) => {
+              sounds.playChat();
+              socketRef.current?.emit('send_chat', { text });
+            }}
+            onNextRound={() => {
+              sounds.playFlip();
+              socketRef.current?.emit('next_round');
+            }}
             onOpenHelper={() => setShowHelper(true)}
           />
         )}

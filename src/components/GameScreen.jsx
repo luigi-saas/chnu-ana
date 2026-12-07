@@ -14,6 +14,7 @@ import {
 import { AVATARS, TRANSLATIONS, t } from '../shared/i18n.js';
 import { CARDS, CATEGORIES } from '../shared/cards.js';
 import CardArt from './CardArt.jsx';
+import { sounds } from '../utils/sounds.js';
 
 export default function GameScreen({
   lang,
@@ -57,6 +58,12 @@ export default function GameScreen({
     const iv = setInterval(updateTimer, 500);
     return () => clearInterval(iv);
   }, [room.turnEndsAt, room.serverNow, room.status]);
+
+  // Gentle wooden tick during the last 5 seconds of a turn
+  useEffect(() => {
+    if (secondsLeft > 5 || secondsLeft <= 0) return;
+    sounds.playTick(secondsLeft <= 3);
+  }, [secondsLeft]);
 
   // Auto-scroll feed
   useEffect(() => {
@@ -529,7 +536,7 @@ export default function GameScreen({
 
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
             {room.feed.map((item) => {
-              if (item.type === 'system' || item.type === 'round_start' || item.type === 'winner') {
+              if (['system', 'join', 'round_start', 'winner'].includes(item.type)) {
                 return (
                   <div
                     key={item.id}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Copy, Check, Bot, Play, Crown, Trash2, Settings2 } from 'lucide-react';
 import { AVATARS, t } from '../shared/i18n.js';
 import { CATEGORIES } from '../shared/cards.js';
+import { sounds } from '../utils/sounds.js';
 
 export default function LobbyScreen({
   lang,
@@ -20,6 +21,7 @@ export default function LobbyScreen({
   const copyInviteLink = () => {
     const url = `${window.location.origin}?room=${room.code}`;
     navigator.clipboard?.writeText(url).catch(() => {});
+    sounds.playCopy();
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
   };
