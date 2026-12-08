@@ -153,16 +153,44 @@ export default function HomeScreen({
             ) : (
               <Wifi className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" />
             )}
-            <span>
-              {connecting
-                ? t(lang, 'connecting')
-                : isFirebase
-                ? t(lang, 'firebaseBadge')
-                : isOffline
-                ? t(lang, 'offlineNotice')
-                : t(lang, 'onlineBadge')}
-            </span>
+            <div className="space-y-1">
+              <div>
+                {connecting
+                  ? t(lang, 'connecting')
+                  : isFirebase
+                  ? t(lang, 'firebaseBadge')
+                  : isOffline
+                  ? t(lang, 'offlineNotice')
+                  : t(lang, 'onlineBadge')}
+              </div>
+
+              {/* Without a backend the only way to go live is a 2-minute Firebase
+                  setup — surface it right where the player notices it is missing. */}
+              {isOffline && !connecting && (
+                <a
+                  href="https://github.com/luigi-saas/chnu-ana/blob/main/FIREBASE_SETUP.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-bold hover:bg-amber-300 transition"
+                >
+                  <Wifi className="w-3.5 h-3.5" />
+                  {t(lang, 'goLiveCta')}
+                </a>
+              )}
+            </div>
           </div>
+
+          {/* Live mode explainer, only when multiplayer is not configured yet */}
+          {isOffline && !connecting && (
+            <div className="rounded-xl bg-slate-950/60 border border-amber-400/25 px-3 py-2.5">
+              <div className="font-display font-bold text-xs text-amber-200">
+                🔴 {t(lang, 'goLiveTitle')}
+              </div>
+              <p className="text-[10px] text-amber-100/70 leading-snug mt-0.5">
+                {t(lang, 'goLiveDesc')}
+              </p>
+            </div>
+          )}
 
           {/* Primary Actions */}
           <div className="space-y-3 pt-1">
