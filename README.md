@@ -8,7 +8,7 @@ Ask clever Yes/No questions, get live votes from the Majlis, unlock cultural clu
 
 ## ✨ Features
 
-- **Real-Time Multiplayer (2–8 Players):** Powered by Express + Socket.IO with private room codes, shareable `?room=CODE` invite links, and a live public room directory — plus an automatic **offline Solo Majlis** fallback when no server is available.
+- **Real-Time Multiplayer (2–8 Players):** works on static hosting via **Firebase Realtime Database** (host-authoritative rooms, per-player redacted views, public room discovery) *and* via Express + Socket.IO when you run your own server. Private room codes, shareable `?room=CODE` invite links, and an automatic **Solo Majlis** fallback when no backend is present.
 - **Anti-Cheat Server Secrecy:** The server serializes personalized game states per player — your own unguessed forehead card is never sent over the wire until you guess it or the round ends.
 - **Moroccan AI Bots (*Hajj Mimoun, Lalla Kenza, Moul Atay...*):** Jump straight into a match solo or fill out a friend group with bots that answer Yes/No questions based on card traits and take turns guessing.
 - **4 Moroccan Card Categories (60 Cards Total — 15 per pack):**
@@ -24,16 +24,19 @@ Ask clever Yes/No questions, get live votes from the Majlis, unlock cultural clu
 
 ---
 
-## 🌐 Two ways to play (same rules, one codebase)
+## 🌐 Three backends, one codebase (auto-detected)
 
 | Mode | When | What you get |
 | --- | --- | --- |
-| **Online Majlis** | A Node/Socket.IO server is reachable (`/api/health` returns JSON) | Real multiplayer: room codes, invite links, live public rooms, cross-device play |
-| **Offline Majlis** | Static hosting (Vercel, Netlify, GitHub Pages) | Instant play vs Moroccan AI bots, fully in-browser — add/remove bots, questions, votes, clues, elimination helper and scoring all work |
+| **🌍 Shared Majlis (Firebase)** | `src/lib/firebaseConfig.js` has a `databaseURL` | **Real multiplayer on static hosting** — room codes, guests, public room list, cross-device play. No server needed |
+| **Online Majlis (Socket.IO)** | `/api/health` returns JSON | Real multiplayer from a Node server (`npm start`) |
+| **Solo Majlis** | No backend configured | Instant play vs Moroccan AI bots, entirely in-browser |
 
-The app probes `/api/health` *before* opening a socket, so on static hosting it quietly switches to Solo Majlis instead of throwing `WebSocket connection failed` errors.
+Detection order: **Socket.IO server → Firebase → Solo**. Each mode runs the *same* rules engine and the same anti-cheat serialization.
 
-> **Deploying to Vercel?** Static hosting cannot run Socket.IO. The game still plays perfectly against bots. For true multiplayer, deploy `npm start` to a Node host (Render, Railway, Fly.io, a VPS) — the same build works unchanged.
+👉 **Want rooms + public games on Vercel? → [FIREBASE_SETUP.md](./FIREBASE_SETUP.md)** (2 minutes, free tier).
+
+> Vercel cannot run Socket.IO at all (no long-lived Node process). Firebase Realtime Database fills that gap; without it the game still plays perfectly against bots.
 
 ## 🚀 Getting Started
 

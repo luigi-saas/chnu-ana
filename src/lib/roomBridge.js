@@ -1,14 +1,22 @@
 // ============================================================================
-// Room bridge — one API for the UI, two possible backends:
-//   • 'online'  : a real Socket.IO server (multiplayer across devices)
-//   • 'offline' : in-browser Majlis vs bots (works on static hosting / Vercel)
+// Room bridge — one API for the UI, three possible backends:
+//   • 'firebase' : Realtime Database rooms (multiplayer on static hosting)
+//   • 'online'   : a real Socket.IO server (self-hosted multiplayer)
+//   • 'offline'  : in-browser Majlis vs bots (no backend at all)
 // ============================================================================
 
 import { io } from 'socket.io-client';
 import { OfflineMajlis } from './offlineGame.js';
+import {
+  fetchPublicRooms,
+  hostRoom,
+  isFirebaseConfigured,
+  joinRoomAsGuest,
+} from './firebaseRealtime.js';
 
 export const CONNECTION = {
   CONNECTING: 'connecting',
+  FIREBASE: 'firebase',
   ONLINE: 'online',
   OFFLINE: 'offline',
 };
@@ -19,6 +27,9 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
   let connection = CONNECTION.CONNECTING;
   let publicRoomsTimer = null;
   let myToken = null;
+  let firebaseCleanup = null;   // host: teardown for the published room
+  let guestSession = null;      // guest: api from firebaseRealtime
+  let lastSettings = null;      // remember lobby settings for publishing
 
   const setConnection = (next) => {
     if (connection === next) return;
@@ -37,6 +48,28 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
   const ensureOffline = () => {
     if (!offline) offline = new OfflineMajlis({ onState: handleOfflineState, viewerToken: myToken });
     return offline;
+  };
+
+  const usingFirebase = () => connection === CONNECTION.FIREBASE && isFirebaseConfigured();
+
+  /** Host a room in Firebase, driving the same engine the solo mode uses. */
+  const hostInFirebase = (engine) => {
+    if (firebaseCleanup) {
+      firebaseCleanup();
+      firebaseCleanup = null;
+    }
+    engine.publish = null;
+    hostRoom({
+      code: engine.room.code,
+      hostToken: myToken,
+      engine,
+      onGuestJoin: () => onEvent?.('guest_joined', {}),
+      onGuestLeave: () => onEvent?.('guest_left', {}),
+    })
+      .then((cleanup) => {
+        firebaseCleanup = cleanup;
+      })
+      .catch((err) => console.warn('[firebase] hosting failed:', err?.message));
   };
 
   // ---------------------------------------------------------------- connect
@@ -89,19 +122,30 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
     setConnection(mode);
   };
 
-  probeServer().then((hasServer) => {
-    if (hasServer) connectOnline();
-    else settle(CONNECTION.OFFLINE);
-  });
+  // Backend priority: Socket.IO server → Firebase → offline bots.
+  const boot = async () => {
+    if (await probeServer()) {
+      connectOnline();
+      return;
+    }
+    if (isFirebaseConfigured()) {
+      settle(CONNECTION.FIREBASE);
+      fetchPublicRooms().then((rooms) => onPublicRooms?.(rooms || []));
+      return;
+    }
+    settle(CONNECTION.OFFLINE);
+  };
+  boot();
 
   // Safety net: never leave the UI stuck in "connecting".
   const settleTimer = setTimeout(() => {
     if (!settled) settle(connection === CONNECTION.ONLINE ? CONNECTION.ONLINE : CONNECTION.OFFLINE);
   }, 6000);
 
-  // Public rooms only exist online; poll as a fallback alongside server pushes.
+  // Public rooms: pulled from Firebase, or pushed by the Socket.IO server.
   publicRoomsTimer = setInterval(() => {
     if (connection === CONNECTION.ONLINE && socket?.connected) socket.emit('get_public_rooms');
+    if (usingFirebase()) fetchPublicRooms().then((rooms) => onPublicRooms?.(rooms || []));
   }, 15000);
 
   // ---------------------------------------------------------------- commands
@@ -123,14 +167,20 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
       return connection;
     },
     get isOffline() {
-      return connection !== CONNECTION.ONLINE;
+      return connection === CONNECTION.OFFLINE;
+    },
+    get isMultiplayer() {
+      return connection === CONNECTION.FIREBASE || connection === CONNECTION.ONLINE;
     },
 
     createRoom({ playerToken, name, avatar, quickPlay = false }) {
       if (emit('create_room', { playerToken, name, avatar, quickPlay })) return;
       myToken = playerToken;
-      ensureOffline().viewerToken = myToken;
-      ensureOffline().createRoom({ playerToken, name, avatar, quickPlay, botCount: quickPlay ? 2 : 0 });
+      const engine = ensureOffline();
+      engine.viewerToken = myToken;
+      engine.createRoom({ playerToken, name, avatar, quickPlay, botCount: quickPlay ? 2 : 0 });
+      // Firebase: publish this room so friends can join and it can go public.
+      if (usingFirebase() && engine.room) hostInFirebase(engine);
     },
 
     joinRoom({ code, playerToken, name, avatar }) {
@@ -138,8 +188,31 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
         socket.emit('join_room', { code, playerToken, name, avatar });
         return;
       }
-      if (connection === CONNECTION.CONNECTING) {
-        onEvent?.('offline_join_blocked', {});
+      if (usingFirebase()) {
+        myToken = playerToken;
+        guestSession?.leave();
+        joinRoomAsGuest({
+          code,
+          playerToken,
+          name,
+          avatar,
+          onChange: (state, error) => {
+            if (error) {
+              onEvent?.('join_error', { code: error });
+              return;
+            }
+            if (state) onState?.(state);
+          },
+          onClosed: () => {
+            onEvent?.('room_closed', {});
+            guestSession = null;
+            onState?.(null);
+          },
+        })
+          .then((session) => {
+            guestSession = session;
+          })
+          .catch((err) => onEvent?.('join_error', { code: err?.message }));
         return;
       }
       onEvent?.('offline_join_blocked', {});
@@ -147,6 +220,14 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
 
     leaveRoom() {
       emit('leave_room');
+      if (guestSession) {
+        guestSession.leave();
+        guestSession = null;
+      }
+      if (firebaseCleanup) {
+        firebaseCleanup();
+        firebaseCleanup = null;
+      }
       offline?.leaveRoom();
     },
 
@@ -162,6 +243,7 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
 
     updateSettings(patch) {
       if (emit('update_settings', patch)) return;
+      lastSettings = { ...(lastSettings || {}), ...patch };
       ensureOffline().updateSettings(patch);
     },
 
@@ -177,37 +259,53 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
 
     askQuestion(text) {
       if (emit('ask_question', { text })) return;
+      if (guestSession) return guestSession.askQuestion(text);
       ensureOffline().askQuestion(myToken, text);
     },
 
     voteQuestion(questionId, vote) {
       if (emit('vote_question', { questionId, vote })) return;
+      if (guestSession) return guestSession.voteQuestion(questionId, vote);
       ensureOffline().voteQuestion(myToken, questionId, vote);
     },
 
     revealClue() {
       if (emit('reveal_clue')) return;
+      if (guestSession) return guestSession.revealClue();
       ensureOffline().revealClue();
     },
 
     makeGuess(guess) {
       if (emit('make_guess', { guess })) return;
+      if (guestSession) return guestSession.makeGuess(guess);
       ensureOffline().makeGuess(guess);
     },
 
     passTurn() {
       if (emit('pass_turn')) return;
+      if (guestSession) return guestSession.passTurn();
       ensureOffline().passTurn();
     },
 
     sendChat(text) {
       if (emit('send_chat', { text })) return;
+      if (guestSession) return guestSession.sendChat(text);
       ensureOffline().sendChat(text);
+    },
+
+    refreshPublicRooms() {
+      if (usingFirebase()) {
+        fetchPublicRooms().then((rooms) => onPublicRooms?.(rooms || []));
+      } else if (connection === CONNECTION.ONLINE && socket?.connected) {
+        socket.emit('get_public_rooms');
+      }
     },
 
     destroy() {
       clearTimeout(settleTimer);
       clearInterval(publicRoomsTimer);
+      guestSession?.leave();
+      if (firebaseCleanup) firebaseCleanup();
       socket?.disconnect();
       offline?.destroy();
     },

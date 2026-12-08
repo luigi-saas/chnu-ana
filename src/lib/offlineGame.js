@@ -1,11 +1,17 @@
 // ============================================================================
-// Offline "Solo Majlis" engine
+// Browser game engine ("Majlis engine")
 // ----------------------------------------------------------------------------
-// Runs the exact same rules as the multiplayer server, but entirely in the
-// browser. This keeps Chnu Ana? fully playable when the page is served as a
-// static bundle (Vercel, Netlify, GitHub Pages…) where no long-lived
-// Socket.IO server exists. Rooms, bots, questions, votes, clues, guesses and
-// round scoring all behave the same as online play.
+// Runs the exact same rules as the multiplayer server, entirely in the browser.
+//
+//   • Solo mode  — no `publish` callback: everything happens locally, so the
+//     game is fully playable on static hosting (Vercel, Netlify, Pages).
+//   • Online mode — with a `publish` callback: this instance acts as the
+//     authoritative game host, writing the shared room state to Firebase
+//     (see src/lib/firebaseRealtime.js). Guests send actions through Firebase
+//     and call applyAction() here.
+//
+// Rooms, bots, questions, votes, clues, guesses and scoring behave identically
+// in both modes.
 // ============================================================================
 
 import { CARDS, checkCardGuess, getCardById } from '../shared/cards.js';
@@ -40,9 +46,12 @@ function newPlayer({ token, name, avatar, isBot = false }) {
 }
 
 export class OfflineMajlis {
-  constructor({ onState, viewerToken = null }) {
+  constructor({ onState, viewerToken = null, publish = null, hostToken = null }) {
     this.onState = onState;
     this.viewerToken = viewerToken;
+    // When `publish` is provided we are the authoritative host for a shared room.
+    this.publish = publish;
+    this.hostToken = hostToken;
     this.room = null;
     this.timers = new Set();
     this.tickTimer = null;
@@ -71,7 +80,10 @@ export class OfflineMajlis {
   _emit(extra = {}) {
     if (!this.room || this.destroyed) return;
     const state = serializeRoom(this.room, this.viewerToken || this.room.hostToken, getCardById);
-    this.onState({ ...state, ...extra });
+    this.onState?.({ ...state, ...extra });
+    if (this.publish) {
+      this.publish(JSON.parse(JSON.stringify({ ...this.room, usedCardIds: [...this.room.usedCardIds] })));
+    }
   }
 
   _feed(item) {
@@ -185,6 +197,37 @@ export class OfflineMajlis {
     }
   }
 
+  /** Online mode: add a remote human seat (called when a guest joins). */
+  addHumanPlayer({ token, name, avatar }) {
+    const room = this.room;
+    if (!room || !token) return false;
+    if (room.players.some((p) => p.token === token)) return true;
+    if (room.players.length >= 8) return false;
+    room.players.push(newPlayer({ token, name: name || 'Guest', avatar: avatar || 'star' }));
+    if (room.status === 'playing') room.players[room.players.length - 1].cardId = this._pickCard();
+    this._feed({
+      type: 'join',
+      text: {
+        en: `🫖 ${name} joined the Majlis! Marhba!`,
+        fr: `🫖 ${name} a rejoint le Majlis ! Marhba !`,
+        ma: `🫖 ${name} دخل للجلسة! مرحبا وألف مرحبا!`,
+      },
+    });
+    this._emit();
+    return true;
+  }
+
+  removeHumanPlayer(token) {
+    const room = this.room;
+    if (!room) return;
+    const idx = room.players.findIndex((p) => p.token === token && !p.isBot);
+    if (idx !== -1 && room.players.length > 1) {
+      room.players.splice(idx, 1);
+      if (room.currentTurnIndex >= room.players.length) room.currentTurnIndex = 0;
+      this._emit();
+    }
+  }
+
   updateSettings(patch = {}) {
     const room = this.room;
     if (!room || room.status !== 'lobby') return;
@@ -192,6 +235,7 @@ export class OfflineMajlis {
     if (Array.isArray(patch.categories) && patch.categories.length) s.categories = patch.categories;
     if ([2, 3, 5].includes(patch.totalRounds)) s.totalRounds = patch.totalRounds;
     if ([30, 45, 60].includes(patch.turnSeconds)) s.turnSeconds = patch.turnSeconds;
+    if (typeof patch.isPublic === 'boolean') s.isPublic = patch.isPublic;
     this._emit();
   }
 
@@ -204,7 +248,8 @@ export class OfflineMajlis {
     this.tickTimer = null;
   }
 
-  startRound({ resetMatch = false } = {}) {
+  startRound({ resetMatch = false, requestedToken = null } = {}) {
+    if (this.publish && requestedToken && requestedToken !== this.room?.hostToken) return;
     const room = this.room;
     if (!room || room.players.length < 2) return;
 
@@ -298,11 +343,12 @@ export class OfflineMajlis {
     this.endRound();
   }
 
-  passTurn() {
+  passTurn(requestedToken = null) {
     const room = this.room;
     if (!room || room.status !== 'playing') return;
     const active = room.players[room.currentTurnIndex];
-    if (active && active.token === (this.viewerToken || room.hostToken)) this.advanceTurn();
+    const token = this.publish ? requestedToken : this.viewerToken || room.hostToken;
+    if (active && active.token === token) this.advanceTurn();
   }
 
   _runBot(bot) {
@@ -409,10 +455,11 @@ export class OfflineMajlis {
     this._emit();
   }
 
-  revealClue() {
+  revealClue(requestedToken = null) {
     const room = this.room;
     if (!room || room.status !== 'playing') return;
-    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    const token = this.publish ? requestedToken : this.viewerToken || room.hostToken;
+    const me = room.players.find((p) => p.token === token);
     if (!me || me.guessed) return;
     const card = getCardById(me.cardId);
     if (card && me.cluesRevealed < card.clues.en.length) {
@@ -423,10 +470,11 @@ export class OfflineMajlis {
 
   // ------------------------------------------------------------- guessing
 
-  makeGuess(rawGuess) {
+  makeGuess(rawGuess, requestedToken = null) {
     const room = this.room;
     if (!room || room.status !== 'playing') return;
-    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    const token = this.publish ? requestedToken : this.viewerToken || room.hostToken;
+    const me = room.players.find((p) => p.token === token);
     if (!me || me.guessed) return;
 
     const guessText = (rawGuess || '').trim().slice(0, 80);
@@ -485,10 +533,11 @@ export class OfflineMajlis {
     this._emit({ wrongGuess: { guess: guessText } });
   }
 
-  sendChat(text) {
+  sendChat(text, requestedToken = null) {
     const room = this.room;
     if (!room) return;
-    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    const token = this.publish ? requestedToken : this.viewerToken || room.hostToken;
+    const me = room.players.find((p) => p.token === token);
     const clean = (text || '').trim().slice(0, 180);
     if (!me || !clean) return;
     this._feed({

@@ -19,7 +19,9 @@ export default function HomeScreen({
   onEnableAudio,
   connection = 'online',
 }) {
-  const isOffline = connection !== 'online';
+  const isOffline = connection === 'offline';
+  const isFirebase = connection === 'firebase';
+  const isShared = isFirebase || connection === 'online';
   const connecting = connection === 'connecting';
   const [joinCode, setJoinCode] = useState(initialJoinCode);
 
@@ -153,6 +155,8 @@ export default function HomeScreen({
             <span>
               {connecting
                 ? t(lang, 'connecting')
+                : isFirebase
+                ? t(lang, 'firebaseBadge')
                 : isOffline
                 ? t(lang, 'offlineNotice')
                 : t(lang, 'onlineBadge')}
@@ -172,7 +176,7 @@ export default function HomeScreen({
                 <span>{t(lang, 'quickSolo')}</span>
               </span>
               <span className="text-[11px] font-semibold text-slate-900/70">
-                {t(lang, 'soloModeDesc')}
+                {isShared ? t(lang, 'quickSoloDescShared') : t(lang, 'soloModeDesc')}
               </span>
             </button>
 
@@ -180,7 +184,7 @@ export default function HomeScreen({
               onClick={handleCreate}
               disabled={connecting}
               className={`w-full py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base border shadow flex items-center justify-center gap-2 transition ${
-                isOffline
+                !isShared
                   ? 'bg-slate-800/80 border-slate-600 text-slate-300 hover:bg-slate-800'
                   : 'bg-blue-600 hover:bg-blue-500 text-white border-blue-300/40'
               } ${connecting ? 'opacity-50' : ''}`}
@@ -233,6 +237,7 @@ export default function HomeScreen({
                 <div className="text-2xl">🫖🤖</div>
                 <div className="text-sm font-bold text-amber-200">{t(lang, 'soloModeTitle')}</div>
                 <p className="text-xs text-amber-100/70 leading-relaxed">{t(lang, 'offlineNotice')}</p>
+                <p className="text-[11px] text-emerald-300/90 font-semibold">{t(lang, 'addYourFirebase')}</p>
                 <button
                   onClick={() => onQuickSolo({ name: playerName, avatar })}
                   className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow"

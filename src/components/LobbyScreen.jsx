@@ -13,6 +13,7 @@ export default function LobbyScreen({
   onUpdateSettings,
   onStartGame,
   isOffline = false,
+  isShared = true,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -20,7 +21,7 @@ export default function LobbyScreen({
   const isHost = me?.isHost;
 
   const copyInviteLink = () => {
-    if (isOffline) return;
+    if (!isShared) return;
     const url = `${window.location.origin}?room=${room.code}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     sounds.playCopy();
@@ -55,7 +56,7 @@ export default function LobbyScreen({
           </div>
         </div>
 
-        {isOffline ? (
+        {!isShared ? (
           <div className="px-4 py-2.5 rounded-2xl bg-slate-900/85 border border-amber-400/35 text-amber-200 text-xs font-semibold max-w-xs text-center">
             🤖 {t(lang, 'offlineBadge')}
           </div>
@@ -264,7 +265,7 @@ export default function LobbyScreen({
           </div>
 
           {/* Public Room Toggle */}
-          <div className={`flex items-center justify-between pt-2 border-t border-amber-400/15 ${isOffline ? 'opacity-40 pointer-events-none' : ''}`}>
+          <div className={`flex items-center justify-between pt-2 border-t border-amber-400/15 ${!isShared ? 'opacity-40 pointer-events-none' : ''}`}>
             <span className="text-xs font-bold text-amber-100/90">
               {t(lang, 'publicRoomToggle')}
             </span>
