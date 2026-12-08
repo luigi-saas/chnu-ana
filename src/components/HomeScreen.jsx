@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Users, Bot, ArrowRight, BookOpen } from 'lucide-react';
+import { Sparkles, Users, Bot, ArrowRight, BookOpen, Wifi, WifiOff } from 'lucide-react';
 import { AVATARS, t } from '../shared/i18n.js';
 import { CARDS, CATEGORIES } from '../shared/cards.js';
 import { sounds } from '../utils/sounds.js';
@@ -16,7 +16,11 @@ export default function HomeScreen({
   onJoinRoom,
   onQuickSolo,
   onOpenDeck,
+  onEnableAudio,
+  connection = 'online',
 }) {
+  const isOffline = connection !== 'online';
+  const connecting = connection === 'connecting';
   const [joinCode, setJoinCode] = useState(initialJoinCode);
 
   const handleCreate = (e) => {
@@ -133,22 +137,56 @@ export default function HomeScreen({
             </div>
           </div>
 
+          {/* Connection state */}
+          <div
+            className={`flex items-start gap-2 rounded-xl px-3 py-2 border text-[11px] leading-relaxed ${
+              isOffline
+                ? 'bg-amber-400/10 border-amber-400/40 text-amber-100'
+                : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
+            }`}
+          >
+            {isOffline ? (
+              <WifiOff className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+            ) : (
+              <Wifi className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" />
+            )}
+            <span>
+              {connecting
+                ? t(lang, 'connecting')
+                : isOffline
+                ? t(lang, 'offlineNotice')
+                : t(lang, 'onlineBadge')}
+            </span>
+          </div>
+
           {/* Primary Actions */}
           <div className="space-y-3 pt-1">
             <button
-              onClick={handleCreate}
-              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2 transition transform active:scale-[0.99]"
+              onClick={() => onQuickSolo({ name: playerName, avatar })}
+              className={`w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-base sm:text-lg shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.99] ${
+                isOffline ? '' : 'order-2 sm:order-1'
+              }`}
             >
-              <Sparkles className="w-5 h-5" />
-              <span>{t(lang, 'createRoom')}</span>
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5" />
+                <span>{t(lang, 'quickSolo')}</span>
+              </span>
+              <span className="text-[11px] font-semibold text-slate-900/70">
+                {t(lang, 'soloModeDesc')}
+              </span>
             </button>
 
             <button
-              onClick={() => onQuickSolo({ name: playerName, avatar })}
-              className="w-full py-3 px-4 rounded-2xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-display font-bold text-sm sm:text-base border border-emerald-300/40 shadow flex items-center justify-center gap-2 transition"
+              onClick={handleCreate}
+              disabled={connecting}
+              className={`w-full py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base border shadow flex items-center justify-center gap-2 transition ${
+                isOffline
+                  ? 'bg-slate-800/80 border-slate-600 text-slate-300 hover:bg-slate-800'
+                  : 'bg-blue-600 hover:bg-blue-500 text-white border-blue-300/40'
+              } ${connecting ? 'opacity-50' : ''}`}
             >
-              <Bot className="w-4 h-4" />
-              <span>{t(lang, 'quickSolo')}</span>
+              <Users className="w-4 h-4" />
+              <span>{t(lang, 'createRoom')}</span>
             </button>
 
             {/* Join by Room Code */}
@@ -159,6 +197,7 @@ export default function HomeScreen({
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder={t(lang, 'roomCodePlaceholder')}
+                title={isOffline ? t(lang, 'offlineJoinBlocked') : undefined}
                 className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/85 border border-amber-400/35 text-amber-200 font-mono font-bold uppercase tracking-widest placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
               />
               <button
@@ -189,7 +228,19 @@ export default function HomeScreen({
               </span>
             </div>
 
-            {publicRooms.length === 0 ? (
+            {isOffline ? (
+              <div className="rounded-2xl bg-slate-950/60 border border-dashed border-amber-400/30 p-5 text-center space-y-2">
+                <div className="text-2xl">🫖🤖</div>
+                <div className="text-sm font-bold text-amber-200">{t(lang, 'soloModeTitle')}</div>
+                <p className="text-xs text-amber-100/70 leading-relaxed">{t(lang, 'offlineNotice')}</p>
+                <button
+                  onClick={() => onQuickSolo({ name: playerName, avatar })}
+                  className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow"
+                >
+                  {t(lang, 'quickSolo')}
+                </button>
+              </div>
+            ) : publicRooms.length === 0 ? (
               <div className="rounded-2xl bg-slate-950/60 border border-dashed border-amber-400/25 p-6 text-center text-sm text-amber-100/70">
                 🫖 {t(lang, 'noPublicRooms')}
               </div>

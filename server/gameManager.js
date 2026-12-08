@@ -1,128 +1,15 @@
 import { CARDS, checkCardGuess, getCardById } from '../src/shared/cards.js';
+import {
+  BOT_PROFILES,
+  evaluateBotVote,
+  hydrateTraits,
+  makeFeedItem,
+  randomRoomCode,
+  serializeRoom,
+  shuffle,
+} from '../src/shared/gameCore.js';
 
-const BOT_PROFILES = [
-  { name: 'Hajj Mimoun', avatar: 'tarbouche' },
-  { name: 'Lalla Kenza', avatar: 'star' },
-  { name: 'Moul Atay', avatar: 'atay' },
-  { name: 'Chaibia', avatar: 'tagine' },
-  { name: 'Zineb Fassi', avatar: 'lantern' },
-  { name: 'Youssef Atlas', avatar: 'lion' },
-];
-
-const ROOM_WORDS = ['RIAD', 'ATAY', 'SAFI', 'FES', 'CASA', 'DARA', 'ZIN', 'ATLAS', 'SOUK', 'OUDA'];
-
-function randomRoomCode(existingRooms) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const prefix = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)].slice(0, 3);
-    const suffix =
-      chars[Math.floor(Math.random() * chars.length)] +
-      chars[Math.floor(Math.random() * chars.length)];
-    const code = `${prefix}${suffix}`;
-    if (!existingRooms.has(code)) return code;
-  }
-  return Math.random().toString(36).substring(2, 7).toUpperCase();
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// Smart AI Bot helper: evaluates a Yes/No question against a card's traits & text
-// Fill in sensible defaults so the AI answers accurately even when a card only
-// declares the traits that make it special.
-function hydrateTraits(card) {
-  const raw = card?.traits || {};
-  const category = card?.category;
-  const defaults = {
-    living: category === 'animals' || category === 'celebrities',
-    human: category === 'celebrities',
-    edible: category === 'food',
-    drink: false,
-    sweet: false,
-    hot: category === 'food',
-    wearable: category === 'objects' && ['belgha', 'tarbouche', 'jellaba', 'palmhat'].includes(card?.artKey),
-    household: category === 'objects' || category === 'food',
-    metal: false,
-    desert: false,
-    flies: category === 'animals' && ['stork', 'seagull', 'ibis', 'flamingo'].includes(card?.artKey),
-    sport: false,
-    music: false,
-    comedy: false,
-  };
-  return { ...defaults, ...raw };
-}
-
-export function evaluateBotVote(card, questionText = '') {
-  if (!card) return 'maybe';
-  const q = questionText.toLowerCase();
-  const traits = hydrateTraits(card);
-
-  // Category & core trait checks
-  if (/(animal|حيوان|animau|bête|creature)/i.test(q)) {
-    return card.category === 'animals' ? 'yes' : 'no';
-  }
-  if (/(food|eat|edible|dish|meal|cook|ماكلة|كيتكال|كنتكال|أكل|طعام|mange|plat|cuisine)/i.test(q)) {
-    return card.category === 'food' || traits.edible ? 'yes' : 'no';
-  }
-  if (/(drink|tea|beverage|شرب|كنتشرب|مشروب|boire|boisson)/i.test(q)) {
-    return traits.drink ? 'yes' : 'no';
-  }
-  if (/(celebrit|famous|person|human|people|مشهور|إنسان|شخص|بنادم|personne|célébrité|humain)/i.test(q)) {
-    return card.category === 'celebrities' || traits.human ? 'yes' : 'no';
-  }
-  if (/(object|thing|inanimate|جماد|حاجة|objet)/i.test(q)) {
-    return card.category === 'objects' ? 'yes' : 'no';
-  }
-  if (/(living|alive|حي|كائن|vivant)/i.test(q)) {
-    return traits.living ? 'yes' : 'no';
-  }
-  if (/(sweet|sugar|honey|حلو|سكر|عسل|sucré|miel)/i.test(q)) {
-    return traits.sweet ? 'yes' : 'no';
-  }
-  if (/(friday|جمعة|vendredi)/i.test(q)) {
-    return traits.friday || card.id === 'jellaba' || card.id === 'mbikhra-censer' ? 'yes' : 'no';
-  }
-  if (/(sport|football|soccer|world cup|كرة|رياضة|مونديال|foot)/i.test(q)) {
-    return traits.sport ? 'yes' : 'no';
-  }
-  if (/(music|sing|rap|song|غناء|مغني|راب|موسيقى|chante|musique)/i.test(q)) {
-    return traits.music || card.id === 'guembri-sintir' ? 'yes' : 'no';
-  }
-  if (/(comedy|funny|laugh|humor|كوميدي|ضحك|ممثل|humour|drôle|comédien)/i.test(q)) {
-    return traits.comedy ? 'yes' : 'no';
-  }
-  if (/(woman|female|girl|امرأة|بنت|عيالات|femme|fille)/i.test(q)) {
-    if (card.category !== 'celebrities') return 'no';
-    return traits.gender === 'female' ? 'yes' : 'no';
-  }
-  if (/(man|male|رجل|راجل|homme)/i.test(q)) {
-    if (card.category !== 'celebrities') return 'no';
-    return traits.gender === 'male' ? 'yes' : 'no';
-  }
-  if (/(wear|clothes|hat|shoe|لبس|كتلبس|لباس|porter|vêtement)/i.test(q)) {
-    return traits.wearable ? 'yes' : 'no';
-  }
-  if (/(house|home|salon|kitchen|دار|الدار|صالون|كوزينة|maison|cuisine)/i.test(q)) {
-    return traits.household || card.category === 'food' ? 'yes' : 'no';
-  }
-  if (/(desert|sahara|صحراء|صحراوي|désert)/i.test(q)) {
-    return traits.desert ? 'yes' : 'no';
-  }
-  if (/(fly|bird|wings|طير|كيطير|vole|oiseau)/i.test(q)) {
-    return traits.flies ? 'yes' : 'no';
-  }
-  if (/(hot|warm|سخون|طايب|chaud)/i.test(q)) {
-    return traits.hot || card.id === 'berrad-teapot' ? 'yes' : 'no';
-  }
-
-  return 'maybe';
-}
+export { evaluateBotVote, hydrateTraits };
 
 export class GameManager {
   constructor(io) {
@@ -167,57 +54,7 @@ export class GameManager {
 
   // Personalized state per viewer so nobody can inspect network packets to cheat their own forehead card!
   serializeRoomForPlayer(room, viewerToken) {
-    const revealAll = room.status === 'round_end' || room.status === 'game_over';
-
-    const players = room.players.map((p) => {
-      const card = p.cardId ? getCardById(p.cardId) : null;
-      const isViewer = p.token === viewerToken;
-      const canSeeCard = revealAll || !isViewer || p.guessed;
-
-      return {
-        token: p.token,
-        name: p.name,
-        avatar: p.avatar,
-        isBot: p.isBot,
-        isHost: p.token === room.hostToken,
-        connected: p.connected,
-        score: p.score,
-        roundScore: p.roundScore,
-        guessed: p.guessed,
-        guessRank: p.guessRank,
-        cluesRevealed: p.cluesRevealed,
-        // Crucial anti-cheat: hide viewer's own unguessed card, show only category + revealed clues!
-        card: canSeeCard && card ? card : null,
-        myHiddenMeta:
-          isViewer && card
-            ? {
-                category: card.category,
-                revealedClues: {
-                  en: card.clues.en.slice(0, p.cluesRevealed),
-                  fr: card.clues.fr.slice(0, p.cluesRevealed),
-                  ma: card.clues.ma.slice(0, p.cluesRevealed),
-                },
-                totalClues: card.clues.en.length,
-              }
-            : null,
-      };
-    });
-
-    const activePlayer = room.players[room.currentTurnIndex] || null;
-
-    return {
-      code: room.code,
-      status: room.status,
-      settings: room.settings,
-      currentRound: room.currentRound,
-      totalRounds: room.settings.totalRounds,
-      turnEndsAt: room.turnEndsAt,
-      serverNow: Date.now(),
-      activePlayerToken: activePlayer ? activePlayer.token : null,
-      activeQuestion: room.activeQuestion,
-      players,
-      feed: room.feed.slice(-45),
-    };
+    return serializeRoom(room, viewerToken, getCardById);
   }
 
   emitRoomState(room) {
@@ -232,11 +69,7 @@ export class GameManager {
   }
 
   addFeedItem(room, item) {
-    room.feed.push({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      timestamp: Date.now(),
-      ...item,
-    });
+    room.feed.push(makeFeedItem(item));
     if (room.feed.length > 80) {
       room.feed = room.feed.slice(-60);
     }

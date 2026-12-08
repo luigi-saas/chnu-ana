@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { io } from 'socket.io-client';
 import confetti from 'canvas-confetti';
+import { createRoomBridge, CONNECTION } from './lib/roomBridge.js';
 import { LANGUAGES, t } from './shared/i18n.js';
 import { sounds } from './utils/sounds.js';
 import Header from './components/Header.jsx';
@@ -46,7 +46,8 @@ export default function App() {
   const [showHelper, setShowHelper] = useState(false);
   const [crossedIds, setCrossedIds] = useState(new Set());
 
-  const socketRef = useRef(null);
+  const bridgeRef = useRef(null);
+  const [connection, setConnection] = useState(CONNECTION.CONNECTING);
   const prevTurnTokenRef = useRef(null);
   const prevRoundRef = useRef(0);
   const prevStatusRef = useRef(null);
@@ -92,126 +93,138 @@ export default function App() {
     }, 3500);
   };
 
-  useEffect(() => {
-    // Connect via relative origin so E2B / browser preview proxy works seamlessly without localhost hardcoding!
-    const socket = io({
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-    });
-    socketRef.current = socket;
+  // Shared room-state reaction (identical for online multiplayer and offline play)
+  const applyRoomState = (nextRoom) => {
+    setRoom(nextRoom);
 
-    socket.on('public_rooms', (list) => {
-      setPublicRooms(list || []);
-    });
+    // Reset elimination sheet on new round
+    if (nextRoom.currentRound !== prevRoundRef.current) {
+      prevRoundRef.current = nextRoom.currentRound;
+      setCrossedIds(new Set());
+    }
 
-    socket.on('room_state', (nextRoom) => {
-      setRoom(nextRoom);
+    // --- Friendly Moroccan sound cues -------------------------------------
+    const previousStatus = prevStatusRef.current;
+    const statusChanged = previousStatus !== nextRoom.status;
 
-      // Reset elimination sheet on new round
-      if (nextRoom.currentRound !== prevRoundRef.current) {
-        prevRoundRef.current = nextRoom.currentRound;
-        setCrossedIds(new Set());
-      }
+    if (previousStatus === 'lobby' && nextRoom.status === 'playing') {
+      sounds.playRoundStart();
+    } else if (previousStatus === 'playing' && nextRoom.status === 'round_end') {
+      sounds.playRoundEnd();
+    } else if (nextRoom.status === 'game_over' && previousStatus !== 'game_over') {
+      sounds.playGameOver();
+    } else if (statusChanged && nextRoom.status === 'playing') {
+      sounds.playRoundStart();
+    }
 
-      // --- Friendly Moroccan sound cues -------------------------------------
-      const previousStatus = prevStatusRef.current;
-      const statusChanged = previousStatus !== nextRoom.status;
+    // Gentle welcome chime when another player (or bot) joins the majlis
+    if (
+      nextRoom.status === 'lobby' &&
+      nextRoom.players.length > prevPlayerCountRef.current &&
+      prevPlayerCountRef.current > 0
+    ) {
+      sounds.playJoin();
+    }
+    prevPlayerCountRef.current = nextRoom.players.length;
 
-      if (previousStatus === 'lobby' && nextRoom.status === 'playing') {
-        sounds.playRoundStart();
-      } else if (previousStatus === 'playing' && nextRoom.status === 'round_end') {
-        sounds.playRoundEnd();
-      } else if (nextRoom.status === 'game_over' && previousStatus !== 'game_over') {
-        sounds.playGameOver();
-      } else if (statusChanged && nextRoom.status === 'playing') {
-        sounds.playRoundStart();
-      }
-
-      // Gentle welcome chime when another player (or bot) joins the majlis
-      if (
-        nextRoom.status === 'lobby' &&
-        nextRoom.players.length > prevPlayerCountRef.current &&
-        prevPlayerCountRef.current > 0
-      ) {
+    // Soft cues for new activity in the live feed
+    const feed = nextRoom.feed || [];
+    if (feed.length > prevFeedLengthRef.current && prevFeedLengthRef.current > 0) {
+      const newest = feed[feed.length - 1];
+      if (newest?.type === 'question' && newest.playerToken !== playerToken) {
+        sounds.playQuestion();
+      } else if (newest?.type === 'chat' && newest.playerToken !== playerToken) {
+        sounds.playChat();
+      } else if (newest?.type === 'join') {
         sounds.playJoin();
+      } else if (newest?.type === 'wrong_guess' && newest.playerToken !== playerToken) {
+        sounds.playWrong();
       }
-      prevPlayerCountRef.current = nextRoom.players.length;
+    }
+    prevFeedLengthRef.current = feed.length;
 
-      // Soft cues for new activity in the live feed
-      const feed = nextRoom.feed || [];
-      if (feed.length > prevFeedLengthRef.current && prevFeedLengthRef.current > 0) {
-        const newest = feed[feed.length - 1];
-        if (newest?.type === 'question' && newest.playerToken !== playerToken) {
-          sounds.playQuestion();
-        } else if (newest?.type === 'chat' && newest.playerToken !== playerToken) {
-          sounds.playChat();
-        } else if (newest?.type === 'join') {
-          sounds.playJoin();
-        } else if (newest?.type === 'wrong_guess' && newest.playerToken !== playerToken) {
-          sounds.playWrong();
-        }
-      }
-      prevFeedLengthRef.current = feed.length;
+    // Clue reveal chime (only when *I* unlock one of my own hints)
+    const meState = nextRoom.players?.find((p) => p.token === playerToken);
+    const clueCount = meState?.myHiddenMeta?.revealedClues?.en?.length || 0;
+    if (clueCount > prevCluesRef.current) sounds.playClue();
+    prevCluesRef.current = clueCount;
 
-      // Clue reveal chime (only when *I* unlock one of my own hints)
-      const meState = nextRoom.players?.find((p) => p.token === playerToken);
-      const clueCount = meState?.myHiddenMeta?.revealedClues?.en?.length || 0;
-      if (clueCount > prevCluesRef.current) sounds.playClue();
-      prevCluesRef.current = clueCount;
+    // Turn chime only for the player whose turn it is
+    if (
+      nextRoom.status === 'playing' &&
+      nextRoom.activePlayerToken === playerToken &&
+      prevTurnTokenRef.current !== playerToken
+    ) {
+      sounds.playTurn();
+    }
+    if (nextRoom.activePlayerToken !== prevTurnTokenRef.current) {
+      lastTickRef.current = -1;
+    }
+    prevTurnTokenRef.current = nextRoom.activePlayerToken;
+    prevStatusRef.current = nextRoom.status;
+  };
 
-      // Turn chime only for the player whose turn it is
-      if (
-        nextRoom.status === 'playing' &&
-        nextRoom.activePlayerToken === playerToken &&
-        prevTurnTokenRef.current !== playerToken
-      ) {
-        sounds.playTurn();
-      }
-      if (nextRoom.activePlayerToken !== prevTurnTokenRef.current) {
-        lastTickRef.current = -1;
-      }
-      prevTurnTokenRef.current = nextRoom.activePlayerToken;
-      prevStatusRef.current = nextRoom.status;
+  const celebrateGuess = () => {
+    sounds.playWin();
+    confetti({
+      particleCount: 95,
+      spread: 75,
+      origin: { y: 0.6 },
+      colors: ['#F59E0B', '#10B981', '#1D4ED8', '#E11D48'],
     });
-
-    socket.on('celebrate_guess', () => {
-      sounds.playWin();
+    setTimeout(() => {
       confetti({
-        particleCount: 95,
-        spread: 75,
-        origin: { y: 0.6 },
-        colors: ['#F59E0B', '#10B981', '#1D4ED8', '#E11D48'],
+        particleCount: 60,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.7 },
+        colors: ['#F59E0B', '#FDE047', '#10B981'],
       });
-      setTimeout(() => {
-        confetti({
-          particleCount: 60,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0, y: 0.7 },
-          colors: ['#F59E0B', '#FDE047', '#10B981'],
-        });
-        confetti({
-          particleCount: 60,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1, y: 0.7 },
-          colors: ['#F59E0B', '#FDE047', '#10B981'],
-        });
-      }, 220);
-    });
+      confetti({
+        particleCount: 60,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.7 },
+        colors: ['#F59E0B', '#FDE047', '#10B981'],
+      });
+    }, 220);
+  };
 
-    socket.on('close_guess', () => {
-      sounds.playClose();
-      showToast(t(lang, 'closeGuessToast'), 'warning');
+  useEffect(() => {
+    // Online when a Socket.IO server exists; automatically offline (in-browser
+    // Majlis vs bots) when hosted statically, e.g. on Vercel.
+    const bridge = createRoomBridge({
+      onState: applyRoomState,
+      onPublicRooms: (list) => setPublicRooms(list || []),
+      onConnectionChange: (mode, { previous } = {}) => {
+        setConnection(mode);
+        // Only warn if we *thought* we were online (e.g. server dropped mid-game).
+        if (mode === CONNECTION.OFFLINE && previous === CONNECTION.ONLINE) {
+          showToast(t(lang, 'offlineNotice'), 'warning');
+        }
+      },
+      onEvent: (event, payload) => {
+        if (event === 'celebrate_guess') {
+          celebrateGuess();
+        } else if (event === 'close_guess') {
+          sounds.playClose();
+          showToast(t(lang, 'closeGuessToast'), 'warning');
+        } else if (event === 'wrong_guess') {
+          sounds.playWrong();
+        } else if (event === 'offline_join_blocked') {
+          sounds.playWrong();
+          showToast(t(lang, 'offlineJoinBlocked'), 'warning');
+        } else if (event === 'error_toast') {
+          sounds.playWrong();
+          showToast(payload?.message || 'Something went wrong', 'error');
+        }
+      },
     });
-
-    socket.on('error_toast', ({ message }) => {
-      sounds.playWrong();
-      showToast(message, 'error');
-    });
+    bridgeRef.current = bridge;
 
     return () => {
-      socket.disconnect();
+      bridge.destroy();
+      bridgeRef.current = null;
     };
   }, [playerToken]);
 
@@ -251,7 +264,7 @@ export default function App() {
 
   const handleCreateRoom = ({ name, avatar: av, quickPlay = false }) => {
     sounds.playPop();
-    socketRef.current?.emit('create_room', {
+    bridgeRef.current?.createRoom({
       playerToken,
       name: name || 'Moul Atay',
       avatar: av,
@@ -261,7 +274,7 @@ export default function App() {
 
   const handleJoinRoom = ({ code, name, avatar: av }) => {
     sounds.playPop();
-    socketRef.current?.emit('join_room', {
+    bridgeRef.current?.joinRoom({
       code,
       playerToken,
       name: name || 'Guest',
@@ -270,7 +283,7 @@ export default function App() {
   };
 
   const handleLeaveRoom = () => {
-    socketRef.current?.emit('leave_room');
+    bridgeRef.current?.leaveRoom();
     setRoom(null);
     if (window.location.search.includes('room=')) {
       window.history.replaceState({}, '', window.location.pathname);
@@ -331,21 +344,23 @@ export default function App() {
             }
             onOpenDeck={() => setShowEncyclopedia(true)}
             onEnableAudio={enableAudio}
+            connection={connection}
           />
         ) : room.status === 'lobby' ? (
           <LobbyScreen
             lang={lang}
             room={room}
             myToken={playerToken}
+            isOffline={connection !== CONNECTION.ONLINE}
             onAddBot={() => {
               sounds.playJoin();
-              socketRef.current?.emit('add_bot');
+              bridgeRef.current?.addBot();
             }}
-            onRemoveBot={(botToken) => socketRef.current?.emit('remove_bot', { botToken })}
-            onUpdateSettings={(patch) => socketRef.current?.emit('update_settings', patch)}
+            onRemoveBot={(botToken) => bridgeRef.current?.removeBot(botToken)}
+            onUpdateSettings={(patch) => bridgeRef.current?.updateSettings(patch)}
             onStartGame={() => {
               sounds.playTurn();
-              socketRef.current?.emit('start_game');
+              bridgeRef.current?.startGame();
             }}
           />
         ) : (
@@ -355,27 +370,27 @@ export default function App() {
             myToken={playerToken}
             onAskQuestion={(text) => {
               sounds.playQuestion();
-              socketRef.current?.emit('ask_question', { text });
+              bridgeRef.current?.askQuestion(text);
             }}
             onVoteQuestion={(questionId, vote) => {
               sounds.playVote();
-              socketRef.current?.emit('vote_question', { questionId, vote });
+              bridgeRef.current?.voteQuestion(questionId, vote);
             }}
             onRevealClue={() => {
               sounds.playClue();
-              socketRef.current?.emit('reveal_clue');
+              bridgeRef.current?.revealClue();
             }}
             onMakeGuess={(guess) => {
-              socketRef.current?.emit('make_guess', { guess });
+              bridgeRef.current?.makeGuess(guess);
             }}
-            onPassTurn={() => socketRef.current?.emit('pass_turn')}
+            onPassTurn={() => bridgeRef.current?.passTurn()}
             onSendChat={(text) => {
               sounds.playChat();
-              socketRef.current?.emit('send_chat', { text });
+              bridgeRef.current?.sendChat(text);
             }}
             onNextRound={() => {
               sounds.playFlip();
-              socketRef.current?.emit('next_round');
+              bridgeRef.current?.nextRound();
             }}
             onOpenHelper={() => setShowHelper(true)}
           />
@@ -400,7 +415,7 @@ export default function App() {
           onToggleCross={toggleCrossCard}
           onResetCross={() => setCrossedIds(new Set())}
           onSelectQuickGuess={(cardName) => {
-            socketRef.current?.emit('make_guess', { guess: cardName });
+            bridgeRef.current?.makeGuess(cardName);
           }}
           onClose={() => setShowHelper(false)}
         />
