@@ -25,6 +25,27 @@ import {
 } from '../shared/gameCore.js';
 
 const ALL_CATEGORIES = ['animals', 'food', 'celebrities', 'objects', 'landmarks'];
+
+// Moroccan-flavoured forfeits for live show mode. Deliberately harmless and funny.
+const FORFEITS = [
+  { en: 'Sing the first line of any chaabi song.', fr: 'Chante le premier vers d\'une chanson chaâbi.', ma: 'غني أول بيت ديال شي أغنية شعبية.' },
+  { en: 'Do your best imam call-to-prayer impression.', fr: 'Imite l\'appel à la prière.', ma: 'قلد الأذان بأحسن ما تقدر.' },
+  { en: 'Speak only in Darija for the next round.', fr: 'Parle uniquement en darija pendant la manche suivante.', ma: 'هضر غير بالدارجة فالجولة الجاية.' },
+  { en: 'Do a 10-second belly dance.', fr: 'Fais une danse du ventre de 10 secondes.', ma: 'دير رقصة 10 ثواني.' },
+  { en: 'Compliment every player, one by one.', fr: 'Fais un compliment à chaque joueur.', ma: 'مدح كل لاعب واحد بواحد.' },
+  { en: 'Recite the Atlas Mountains from memory. Go!', fr: 'Récite les montagnes de l\'Atlas de mémoire. Vas-y !', ma: 'سمي جبال الأطلس من الذاكرة. يالاه!' },
+  { en: 'Say “atay” five times in a funny accent.', fr: 'Dis « atay » cinq fois avec un accent drôle.', ma: 'قول "أتاي" خمس مرات بصوت مضحك.' },
+  { en: 'Give the room your best camel expression.', fr: 'Fais ta meilleure tête de chameau.', ma: 'دير الوجه ديال الجمل.' },
+  { en: 'Tell a one-line joke — it must get a laugh.', fr: 'Raconte une blague d\'une ligne — elle doit faire rire.', ma: 'قول نكتة قصيرة — خاصها تضحك.' },
+  { en: 'Post a bold guess about your own card to the room.', fr: 'Annonce une supposition osée sur ta carte.', ma: 'قول تخمينة جريئة على الكارطة ديالك.' },
+];
+
+// Pick a forfeit nobody at the table has drawn yet this round.
+function pickForfeit(used = new Set()) {
+  const fresh = FORFEITS.filter((f) => !used.has(f.en));
+  const pool = fresh.length ? fresh : FORFEITS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 const REVEAL_VOTE_DELAY = 1200;
 
 function newPlayer({ token, name, avatar, isBot = false }) {
@@ -119,6 +140,10 @@ export class OfflineMajlis {
         totalRounds: 3,
         turnSeconds: 45,
         isPublic: false,
+        // Live show mode (SAYS Challenge style): yes/no answers only, a point
+        // penalty for anyone still unguessed at round end, and a forfeit card.
+        showMode: false,
+        penaltyPoints: 10,
       },
       currentRound: 0,
       currentTurnIndex: 0,
@@ -236,6 +261,8 @@ export class OfflineMajlis {
     if ([2, 3, 5].includes(patch.totalRounds)) s.totalRounds = patch.totalRounds;
     if ([30, 45, 60].includes(patch.turnSeconds)) s.turnSeconds = patch.turnSeconds;
     if (typeof patch.isPublic === 'boolean') s.isPublic = patch.isPublic;
+    if (typeof patch.showMode === 'boolean') s.showMode = patch.showMode;
+    if ([0, 5, 10, 15].includes(patch.penaltyPoints)) s.penaltyPoints = patch.penaltyPoints;
     this._emit();
   }
 
@@ -274,6 +301,8 @@ export class OfflineMajlis {
       p.cluesRevealed = 0;
       p.botAskStep = 0;
       p.botNextActionAt = null;
+      p.penalty = 0;
+      p.forfeit = null;
     });
 
     room.currentTurnIndex = (room.currentRound - 1) % room.players.length;
@@ -578,6 +607,38 @@ export class OfflineMajlis {
     if (!room) return;
     room.activeQuestion = null;
     room.turnEndsAt = null;
+
+    // Show mode: whoever is still unguessed pays the penalty and gets a forfeit.
+    if (room.settings.showMode) {
+      const penalty = room.settings.penaltyPoints || 0;
+      const caught = [];
+      const used = new Set();
+      for (const p of room.players) {
+        if (p.guessed) continue;
+        p.penalty = penalty;
+        p.score = Math.max(0, p.score - penalty); // never end a show in the red
+        p.forfeit = pickForfeit(used);
+        used.add(p.forfeit.en);
+        caught.push(p);
+      }
+      if (caught.length) {
+        this._feed({
+          type: 'forfeit',
+          players: caught.map((p) => ({
+            token: p.token,
+            name: p.name,
+            avatar: p.avatar,
+            forfeit: p.forfeit,
+            penalty,
+          })),
+          text: {
+            en: `🎭 Round over! ${caught.length} player(s) never guessed — −${penalty} pts and a forfeit each.`,
+            fr: `🎭 Manche terminée ! ${caught.length} joueur(s) n'ont pas deviné — −${penalty} pts et un gage chacun.`,
+            ma: `🎭 سالات الجولة! ${caught.length} ما عرفوش — −${penalty} نقطة و غرامة على كل واحد.`,
+          },
+        });
+      }
+    }
 
     if (room.currentRound >= room.settings.totalRounds) {
       room.status = 'game_over';
