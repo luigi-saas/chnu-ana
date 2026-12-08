@@ -48,6 +48,7 @@ export default function App() {
 
   const bridgeRef = useRef(null);
   const [connection, setConnection] = useState(CONNECTION.CONNECTING);
+  const [firebaseIssue, setFirebaseIssue] = useState(null);
   const prevTurnTokenRef = useRef(null);
   const prevRoundRef = useRef(0);
   const prevStatusRef = useRef(null);
@@ -229,6 +230,8 @@ export default function App() {
         } else if (event === 'guest_joined') {
           sounds.playJoin();
           showToast(t(lang, 'guestJoined'));
+        } else if (event === 'firebase_error') {
+          showToast(payload?.message || 'Firebase error', 'error');
         } else if (event === 'error_toast') {
           sounds.playWrong();
           showToast(payload?.message || 'Something went wrong', 'error');
@@ -236,6 +239,7 @@ export default function App() {
       },
     });
     bridgeRef.current = bridge;
+    setFirebaseIssue(bridge.firebaseIssue || null);
 
     return () => {
       bridge.destroy();
@@ -360,6 +364,7 @@ export default function App() {
             onOpenDeck={() => setShowEncyclopedia(true)}
             onEnableAudio={enableAudio}
             connection={connection}
+            firebaseIssue={firebaseIssue}
           />
         ) : room.status === 'lobby' ? (
           <LobbyScreen

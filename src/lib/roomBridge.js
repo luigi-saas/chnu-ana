@@ -13,6 +13,7 @@ import {
   isFirebaseConfigured,
   joinRoomAsGuest,
 } from './firebaseRealtime.js';
+import { firebaseConfig, firebaseConfigIssue } from './firebaseConfig.js';
 
 export const CONNECTION = {
   CONNECTING: 'connecting',
@@ -65,6 +66,13 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
       engine,
       onGuestJoin: () => onEvent?.('guest_joined', {}),
       onGuestLeave: () => onEvent?.('guest_left', {}),
+      onError: (kind) =>
+        onEvent?.('firebase_error', {
+          message:
+            kind === 'permission'
+              ? 'Firebase rejected the write — check your Realtime Database rules for /rooms.'
+              : `Firebase error: ${kind}`,
+        }),
     })
       .then((cleanup) => {
         firebaseCleanup = cleanup;
@@ -171,6 +179,12 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
     },
     get isMultiplayer() {
       return connection === CONNECTION.FIREBASE || connection === CONNECTION.ONLINE;
+    },
+    get firebaseIssue() {
+      return firebaseConfigIssue();
+    },
+    get firebaseProject() {
+      return firebaseConfig.projectId || (firebaseConfig.databaseURL || '').split('//')[1]?.split('.')[0] || null;
     },
 
     createRoom({ playerToken, name, avatar, quickPlay = false }) {

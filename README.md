@@ -35,6 +35,8 @@ Ask clever Yes/No questions, get live votes from the Majlis, unlock cultural clu
 Detection order: **Socket.IO server → Firebase → Solo**. Each mode runs the *same* rules engine and the same anti-cheat serialization.
 
 👉 **Want rooms + public games on Vercel? → [FIREBASE_SETUP.md](./FIREBASE_SETUP.md)** (2 minutes, free tier).
+Configure it with **Vercel environment variables** — `VITE_FIREBASE_DATABASE_URL` is the switch — then **redeploy**.
+Locally, copy `.env.example` to `.env`.
 
 > Vercel cannot run Socket.IO at all (no long-lived Node process). Firebase Realtime Database fills that gap; without it the game still plays perfectly against bots.
 

@@ -1,14 +1,28 @@
 // ⚠️  Firebase configuration
 // ---------------------------------------------------------------------------
-// Paste the config object from
-//   Firebase console → Project settings → General → Your apps → Web app
-// (it looks like the object below, just with your own values).
+// Values are read from environment variables at BUILD time (Vite inlines
+// `import.meta.env.VITE_*`), so nothing secret ever needs to be committed.
 //
-// Then enable Realtime Database:
-//   Firebase console → Build → Realtime Database → Create database
-//   → Start in *test mode* (fine for a party game) or use the rules below.
+// On Vercel:  Project → Settings → Environment Variables   (add for Production,
+//             Preview and Development), then **redeploy** — Vite bakes env vars
+//             into the bundle, so a running deployment will not pick up changes.
 //
-// Recommended database rules (public party game, no personal data):
+// Local dev:  copy `.env.example` to `.env` and fill it in (`.env` is ignored
+//             by git). `npm run dev` reads it automatically.
+//
+// Required keys (Firebase console → Project settings → General → Your apps):
+//   VITE_FIREBASE_API_KEY        = AIza…
+//   VITE_FIREBASE_DATABASE_URL   = https://<project>-default-rtdb.<region>.firebasedatabase.app
+//   VITE_FIREBASE_PROJECT_ID     = <project>
+// Optional:
+//   VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_STORAGE_BUCKET,
+//   VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
+//
+// Alternative: put the whole Firebase config object in ONE variable as JSON:
+//   VITE_FIREBASE_CONFIG = {"apiKey":"…","databaseURL":"…","projectId":"…"}
+//
+// Then enable Realtime Database (Build → Realtime Database → Create database)
+// with these rules:
 // {
 //   "rules": {
 //     "rooms": {
@@ -19,19 +33,38 @@
 //   }
 // }
 //
-// Leave `apiKey` empty to keep the game in Solo Majlis (bots) mode.
+// Without a databaseURL the game simply runs in Solo Majlis (bots) mode.
+
+// `import.meta.env` is replaced statically by Vite — properties must be written
+// out literally (no dynamic `env[key]` lookups) or they will not be inlined.
+const env = import.meta.env || {};
+
+let fromJson = {};
+if (env.VITE_FIREBASE_CONFIG) {
+  try {
+    fromJson = JSON.parse(env.VITE_FIREBASE_CONFIG);
+  } catch {
+    console.warn('[firebase] VITE_FIREBASE_CONFIG is not valid JSON — ignoring it.');
+  }
+}
 
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  databaseURL: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: env.VITE_FIREBASE_API_KEY || fromJson.apiKey || '',
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || fromJson.authDomain || '',
+  databaseURL: env.VITE_FIREBASE_DATABASE_URL || fromJson.databaseURL || '',
+  projectId: env.VITE_FIREBASE_PROJECT_ID || fromJson.projectId || '',
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || fromJson.storageBucket || '',
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || fromJson.messagingSenderId || '',
+  appId: env.VITE_FIREBASE_APP_ID || fromJson.appId || '',
 };
 
-/** True when a Realtime Database URL is configured. */
+/** True when a Realtime Database URL is configured (this is the on/off switch). */
 export function isFirebaseConfigured() {
-  return Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
+  return Boolean(firebaseConfig.databaseURL);
+}
+
+/** Human-readable reason the backend is off — surfaced in the UI. */
+export function firebaseConfigIssue() {
+  if (isFirebaseConfigured()) return null;
+  return 'missing_database_url';
 }

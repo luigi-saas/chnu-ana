@@ -103,7 +103,7 @@ export async function fetchPublicRooms(limitTo = 25) {
  * Publish a room as its authoritative host.
  * @returns cleanup function that removes/abandons the room.
  */
-export async function hostRoom({ code, hostToken, engine, onGuestJoin, onGuestLeave }) {
+export async function hostRoom({ code, hostToken, engine, onGuestJoin, onGuestLeave, onError }) {
   const database = await ensureDb();
   if (!database) throw new Error('Firebase is not configured');
   const { ref, set, update, remove, onValue, onDisconnect: onDisc, serverTimestamp: ts } = sdk;
@@ -144,7 +144,12 @@ export async function hostRoom({ code, hostToken, engine, onGuestJoin, onGuestLe
       updatedAt: ts(),
       players: seats,
       views,
-    }).catch((err) => console.warn('[firebase] publish failed:', err?.message));
+    }).catch((err) => {
+      const msg = String(err?.message || err);
+      console.warn('[firebase] publish failed:', msg);
+      if (/permission/i.test(msg)) onError?.('permission');
+      else onError?.(msg);
+    });
   };
 
   // 2. Guest seats → host engine

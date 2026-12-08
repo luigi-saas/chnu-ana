@@ -18,6 +18,7 @@ export default function HomeScreen({
   onOpenDeck,
   onEnableAudio,
   connection = 'online',
+  firebaseIssue = null,
 }) {
   const isOffline = connection === 'offline';
   const isFirebase = connection === 'firebase';
@@ -238,6 +239,16 @@ export default function HomeScreen({
                 <div className="text-sm font-bold text-amber-200">{t(lang, 'soloModeTitle')}</div>
                 <p className="text-xs text-amber-100/70 leading-relaxed">{t(lang, 'offlineNotice')}</p>
                 <p className="text-[11px] text-emerald-300/90 font-semibold">{t(lang, 'addYourFirebase')}</p>
+                {firebaseIssue === 'missing_database_url' && (
+                  <a
+                    href="https://github.com/luigi-saas/chnu-ana/blob/main/FIREBASE_SETUP.md"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold"
+                  >
+                    📘 {t(lang, 'firebaseSetupHint')}
+                  </a>
+                )}
                 <button
                   onClick={() => onQuickSolo({ name: playerName, avatar })}
                   className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow"
