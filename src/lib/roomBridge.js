@@ -286,25 +286,25 @@ export function createRoomBridge({ onState, onPublicRooms, onEvent, onConnection
     revealClue() {
       if (emit('reveal_clue')) return;
       if (guestSession) return guestSession.revealClue();
-      ensureOffline().revealClue();
+      ensureOffline().revealClue(myToken);
     },
 
     makeGuess(guess) {
       if (emit('make_guess', { guess })) return;
       if (guestSession) return guestSession.makeGuess(guess);
-      ensureOffline().makeGuess(guess);
+      ensureOffline().makeGuess(guess, myToken);
     },
 
     passTurn() {
       if (emit('pass_turn')) return;
       if (guestSession) return guestSession.passTurn();
-      ensureOffline().passTurn();
+      ensureOffline().passTurn(myToken);
     },
 
     sendChat(text) {
       if (emit('send_chat', { text })) return;
       if (guestSession) return guestSession.sendChat(text);
-      ensureOffline().sendChat(text);
+      ensureOffline().sendChat(text, myToken);
     },
 
     refreshPublicRooms() {

@@ -150,6 +150,8 @@ export function serializeRoom(room, viewerToken, getCardById) {
       guessed: p.guessed,
       guessRank: p.guessRank,
       cluesRevealed: p.cluesRevealed,
+      penalty: p.penalty || 0,
+      forfeit: revealAll ? p.forfeit || null : null,
       card: canSeeCard && card ? card : null,
       myHiddenMeta:
         isViewer && card

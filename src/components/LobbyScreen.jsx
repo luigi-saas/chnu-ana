@@ -264,6 +264,63 @@ export default function LobbyScreen({
             </div>
           </div>
 
+          {/* Live Show Mode (SAYS Challenge style) */}
+          <div className="pt-3 border-t border-amber-400/15 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-amber-100/90 flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.5 rounded bg-rose-600 text-[9px] font-black tracking-wider text-white animate-pulse">
+                    {t(lang, 'onAir')}
+                  </span>
+                  {t(lang, 'showModeLabel')}
+                </span>
+                <p className="text-[10px] text-amber-200/60 mt-0.5 leading-snug">
+                  {t(lang, 'showModeHint')}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={!isHost}
+                aria-pressed={!!room.settings.showMode}
+                onClick={() => onUpdateSettings({ showMode: !room.settings.showMode })}
+                className={`shrink-0 w-12 h-6 rounded-full p-1 transition ${
+                  room.settings.showMode ? 'bg-emerald-500' : 'bg-slate-700'
+                }`}
+              >
+                <div
+                  className={`w-4 h-4 rounded-full bg-white transition transform ${
+                    room.settings.showMode ? 'translate-x-6' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {room.settings.showMode && (
+              <div>
+                <label className="block text-[10px] font-bold text-amber-200/80 mb-1">
+                  {t(lang, 'penaltyLabel')}
+                </label>
+                <div className="flex gap-1.5">
+                  {[0, 5, 10, 15].map((pts) => (
+                    <button
+                      key={pts}
+                      type="button"
+                      disabled={!isHost}
+                      onClick={() => onUpdateSettings({ penaltyPoints: pts })}
+                      className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                        room.settings.penaltyPoints === pts
+                          ? 'bg-amber-400 text-slate-950 border-amber-300'
+                          : 'bg-slate-900 text-amber-100 border-slate-700'
+                      }`}
+                    >
+                      −{pts}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Public Room Toggle */}
           <div className={`flex items-center justify-between pt-2 border-t border-amber-400/15 ${!isShared ? 'opacity-40 pointer-events-none' : ''}`}>
             <span className="text-xs font-bold text-amber-100/90">

@@ -361,3 +361,135 @@ test('Fullscreen mode is wired up with an iOS-safe fallback', async () => {
     assert.ok(t(lang, 'exitFullscreen'), `${lang} missing exitFullscreen`);
   }
 });
+
+test('Every online action forwards the player token (pass/guess/clue/chat regression)', async () => {
+  // Regression guard: Firebase/host mode runs the engine with `publish` set, which
+  // resolves identity ONLY from the requested token. If roomBridge forgets to pass
+  // myToken the action is silently dropped — the exact bug where "pass" and
+  // "respond" appeared to do nothing in live/online play.
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const bridge = read('../src/lib/roomBridge.js');
+
+  // The local-engine branch must always identify the caller by token. (The
+  // guest branch is fine: the socket session is bound to the player already.)
+  const localCalls = [
+    ['revealClue', 'revealClue(myToken)'],
+    ['makeGuess', 'makeGuess(guess, myToken)'],
+    ['passTurn', 'passTurn(myToken)'],
+    ['sendChat', 'sendChat(text, myToken)'],
+    ['askQuestion', 'askQuestion(myToken, text)'],
+    ['voteQuestion', 'voteQuestion(myToken, questionId, vote)'],
+  ];
+  for (const [fn, expected] of localCalls) {
+    assert.ok(bridge.includes(`ensureOffline().${expected}`), `roomBridge must call ${fn} with myToken`);
+  }
+
+  // And the engine must really move the turn when the token is supplied.
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { serializeRoom } = await import('../src/shared/gameCore.js');
+  const { getCardById } = await import('../src/shared/cards.js');
+  let latest = null;
+  const engine = new OfflineMajlis({
+    viewerToken: 'p1',
+    hostToken: 'p1',
+    publish: (room) => { latest = serializeRoom(room, 'p1', getCardById); },
+    onState() {},
+  });
+  engine.createRoom({ playerToken: 'p1', name: 'Amina', avatar: 'tarbouche', botCount: 2 });
+  engine.startRound({ resetMatch: true });
+
+  const before = latest.activePlayerToken;
+  engine.passTurn(before);
+  assert.notEqual(latest.activePlayerToken, before, 'pass with a token must move the turn');
+
+  // A question left open when the turn ends keeps its tally in the feed.
+  const currentToken = latest.activePlayerToken;
+  engine.askQuestion(currentToken, 'Am I edible?');
+  const questionId = latest.activeQuestion.id;
+  const voterToken = latest.players.find((p) => p.token !== currentToken).token;
+  engine.voteQuestion(voterToken, questionId, 'yes');
+  assert.equal(latest.activeQuestion.votes[voterToken]?.vote, 'yes', 'a real player token must be able to respond');
+
+  engine.passTurn(currentToken);
+  const feedItem = latest.feed.find((f) => f.questionId === questionId);
+  assert.equal(feedItem.settled, true, 'the open question is settled when the turn ends');
+  assert.equal(feedItem.votes[voterToken]?.vote, 'yes', 'votes survive the turn change');
+  engine.destroy();
+});
+
+test('Live show mode (SAYS Challenge style): penalty, forfeits, yes/no answers', async () => {
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+
+  // The lobby must let the host switch the show on and pick the penalty.
+  const lobby = read('../src/components/LobbyScreen.jsx');
+  assert.match(lobby, /showMode: !room\.settings\.showMode/);
+  assert.match(lobby, /penaltyPoints:/);
+  assert.match(lobby, /showModeLabel/);
+
+  // The live screen shows the LIVE badge, the hot seat, and yes/no-only voting.
+  const screen = read('../src/components/GameScreen.jsx');
+  assert.match(screen, /const showMode = !!room\.settings\?\.showMode/);
+  assert.match(screen, /onAir/);
+  assert.match(screen, /contestant/);
+  assert.match(screen, /forfeitTitle/);
+  assert.match(screen, /voteOptions\.map/);
+
+  // Strings exist in every language.
+  const { t } = await import('../src/shared/i18n.js');
+  for (const lang of ['en', 'fr', 'ma']) {
+    for (const key of ['showModeLabel', 'showModeHint', 'penaltyLabel', 'forfeitTitle', 'forfeitSubtitle', 'onAir', 'contestant', 'watching', 'penaltyApplied']) {
+      assert.ok(t(lang, key), `${lang} missing ${key}`);
+    }
+  }
+
+  // Engine: unguessed players are penalised, get a forfeit, and never go negative.
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { serializeRoom } = await import('../src/shared/gameCore.js');
+  const { getCardById } = await import('../src/shared/cards.js');
+  let latest = null;
+  const engine = new OfflineMajlis({
+    viewerToken: 'me',
+    hostToken: 'me',
+    publish: (room) => { latest = serializeRoom(room, 'me', getCardById); },
+    onState() {},
+  });
+  engine.createRoom({ playerToken: 'me', name: 'Amina', avatar: 'star', botCount: 3 });
+  engine.updateSettings({ showMode: true, penaltyPoints: 10 });
+  assert.equal(latest.settings.showMode, true);
+  assert.equal(latest.settings.penaltyPoints, 10);
+
+  engine.startRound({ resetMatch: true });
+  engine.endRound();
+
+  const unguessed = latest.players.filter((p) => !p.guessed);
+  assert.ok(unguessed.length > 0, 'someone should still be unguessed');
+  for (const p of unguessed) {
+    assert.equal(p.penalty, 10, 'each unguessed player takes the penalty');
+    assert.ok(p.forfeit, 'each unguessed player gets a forfeit');
+    assert.ok(p.forfeit.en && p.forfeit.fr && p.forfeit.ma, 'forfeit is trilingual');
+    assert.ok(p.score >= 0, 'scores never go negative');
+  }
+  // Forfeits are distinct within a round.
+  const forfeits = unguessed.map((p) => p.forfeit.en);
+  assert.equal(new Set(forfeits).size, forfeits.length, 'forfeits are not repeated in a round');
+
+  engine.destroy();
+
+  // Settings only change in the lobby, so check the default (non-show) room fresh.
+  const plainState = [];
+  const plainEngine = new OfflineMajlis({
+    viewerToken: 'me',
+    hostToken: 'me',
+    publish: (room) => { plainState.push(serializeRoom(room, 'me', getCardById)); },
+    onState() {},
+  });
+  plainEngine.createRoom({ playerToken: 'me', name: 'Amina', avatar: 'star', botCount: 3 });
+  assert.equal(plainState.at(-1).settings.showMode, false, 'show mode is off by default');
+  plainEngine.startRound({ resetMatch: true });
+  plainEngine.endRound();
+  assert.ok(plainState.at(-1).players.every((p) => p.penalty === 0), 'no penalty outside show mode');
+
+  plainEngine.destroy();
+});

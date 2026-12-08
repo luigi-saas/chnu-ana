@@ -42,6 +42,19 @@ export default function GameScreen({
   const activePlayer = room.players.find((p) => p.token === room.activePlayerToken);
   const isMyTurn = room.status === 'playing' && room.activePlayerToken === myToken;
   const isHost = me?.isHost;
+  const showMode = !!room.settings?.showMode;
+  // In show mode the panel answers yes/no only, just like the SAYS Challenge clip.
+  const voteOptions = showMode
+    ? [
+        { id: 'yes', label: t(lang, 'voteYes'), cls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
+        { id: 'no', label: t(lang, 'voteNo'), cls: 'bg-rose-500 hover:bg-rose-400 text-white' },
+      ]
+    : [
+        { id: 'yes', label: t(lang, 'voteYes'), cls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
+        { id: 'no', label: t(lang, 'voteNo'), cls: 'bg-rose-500 hover:bg-rose-400 text-white' },
+        { id: 'maybe', label: t(lang, 'voteMaybe'), cls: 'bg-amber-400 hover:bg-amber-300 text-slate-950' },
+        { id: 'close', label: t(lang, 'voteClose'), cls: 'bg-purple-500 hover:bg-purple-400 text-white' },
+      ];
 
   // Sync live countdown timer
   useEffect(() => {
@@ -159,10 +172,48 @@ export default function GameScreen({
                       ✅ +{p.roundScore} pts
                     </div>
                   )}
+                  {!p.guessed && p.penalty > 0 && (
+                    <div className="text-center text-xs font-bold text-rose-300">
+                      🎭 −{p.penalty} {t(lang, 'penaltyApplied')}
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
+
+          {/* Show mode: the forfeits */}
+          {showMode && sortedPlayers.some((p) => p.forfeit) && (
+            <div className="rounded-2xl bg-gradient-to-br from-rose-950/70 to-slate-950/80 border-2 border-rose-500/50 p-4 sm:p-5 space-y-3">
+              <div className="text-center space-y-0.5">
+                <h2 className="font-display font-bold text-xl text-rose-300">
+                  🎭 {t(lang, 'forfeitTitle')}
+                </h2>
+                <p className="text-[11px] text-rose-200/70">{t(lang, 'forfeitSubtitle')}</p>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {sortedPlayers
+                  .filter((p) => p.forfeit)
+                  .map((p) => {
+                    const av = AVATARS.find((a) => a.id === p.avatar) || AVATARS[0];
+                    return (
+                      <div
+                        key={p.token}
+                        className="rounded-xl bg-slate-950/70 border border-rose-400/30 p-3 flex gap-2.5"
+                      >
+                        <span className="text-xl shrink-0">{av.emoji}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-xs text-amber-50">{p.name}</div>
+                          <div className="text-[11px] text-rose-100/85 leading-snug">
+                            {p.forfeit[lang] || p.forfeit.en}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
 
           {/* Host Next Round / Play Again */}
           <div className="flex justify-center pt-2">
@@ -197,6 +248,12 @@ export default function GameScreen({
         }`}
       >
         <div className="flex items-center gap-3">
+          {showMode && (
+            <span className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-black tracking-widest flex items-center gap-1.5 shadow-lg shadow-rose-900/50">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              {t(lang, 'onAir')}
+            </span>
+          )}
           <span className="px-3 py-1 rounded-xl bg-slate-950/80 border border-amber-400/35 text-xs font-bold text-amber-300">
             {t(lang, 'roundOf', { current: room.currentRound, total: room.totalRounds })}
           </span>
@@ -245,12 +302,7 @@ export default function GameScreen({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {[
-              { id: 'yes', label: t(lang, 'voteYes'), cls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
-              { id: 'no', label: t(lang, 'voteNo'), cls: 'bg-rose-500 hover:bg-rose-400 text-white' },
-              { id: 'maybe', label: t(lang, 'voteMaybe'), cls: 'bg-amber-400 hover:bg-amber-300 text-slate-950' },
-              { id: 'close', label: t(lang, 'voteClose'), cls: 'bg-purple-500 hover:bg-purple-400 text-white' },
-            ].map((btn) => {
+            {voteOptions.map((btn) => {
               const myVote = room.activeQuestion.votes?.[myToken]?.vote;
               return (
                 <button
@@ -264,6 +316,41 @@ export default function GameScreen({
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Live Show spotlight: who is in the hot seat right now */}
+      {showMode && room.activePlayerToken && (
+        <div className="rounded-2xl bg-slate-950/80 border border-rose-500/40 px-4 py-3 flex items-center gap-3">
+          <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[10px] uppercase tracking-widest text-rose-300/80 font-bold">
+              {t(lang, 'contestant')}
+            </div>
+            <div className="font-display font-bold text-sm text-amber-50 truncate">
+              {activePlayer?.name || '...'}
+              {!isMyTurn && (
+                <span className="ms-2 text-[10px] font-semibold text-slate-400">
+                  · {t(lang, 'watching')}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {room.players.map((p) => (
+              <span
+                key={p.token}
+                title={p.name}
+                className={`w-2 h-2 rounded-full transition ${
+                  p.token === room.activePlayerToken
+                    ? 'bg-rose-400 scale-125'
+                    : p.guessed
+                    ? 'bg-emerald-400'
+                    : 'bg-slate-600'
+                }`}
+              />
+            ))}
           </div>
         </div>
       )}
