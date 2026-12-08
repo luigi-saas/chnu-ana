@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Music2, BookOpen, LogOut } from 'lucide-react';
+import { Volume2, VolumeX, Music2, BookOpen, LogOut, Maximize2, Minimize2 } from 'lucide-react';
 import { LANGUAGES, t } from '../shared/i18n.js';
 
 export default function Header({
@@ -14,6 +14,8 @@ export default function Header({
   onLeaveRoom,
   onToggleDeckBrowser,
   showingDeckBrowser,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) {
   return (
     <header className="sticky top-0 z-30 backdrop-blur-md bg-[#09132E]/85 border-b border-amber-400/25 px-3 sm:px-6 py-2.5">
@@ -73,6 +75,23 @@ export default function Header({
               );
             })}
           </div>
+
+          {/* Fullscreen Toggle */}
+          {onToggleFullscreen && (
+            <button
+              onClick={onToggleFullscreen}
+              className={`p-2 rounded-xl border transition ${
+                isFullscreen
+                  ? 'bg-amber-400/15 border-amber-400/45 text-amber-300 hover:bg-amber-400/25'
+                  : 'bg-slate-900/80 border-amber-400/25 text-amber-300 hover:bg-slate-800'
+              }`}
+              title={isFullscreen ? t(lang, 'exitFullscreen') : t(lang, 'enterFullscreen')}
+              aria-label={isFullscreen ? t(lang, 'exitFullscreen') : t(lang, 'enterFullscreen')}
+              aria-pressed={isFullscreen}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          )}
 
           {/* Music Toggle (ambient Moroccan majlis loop) */}
           <button
