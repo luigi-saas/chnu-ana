@@ -91,8 +91,10 @@ Commit and push. On Vercel the new build will:
 - list public rooms on the home screen
 - keep every player's forehead card secret (each player subscribes only to their own view)
 
-You can also configure the same values as Vercel environment variables
-(`VITE_FIREBASE_*`) — but editing the file directly is enough.
+Configuring them as Vercel environment variables (`VITE_FIREBASE_*`) is the
+recommended route: nothing secret enters the repo and preview deployments get
+them too. Editing `firebaseConfig.js` directly by hand also works locally, but
+remember that **Vite inlines env vars at build time** — redeploy after any change.
 
 ---
 
