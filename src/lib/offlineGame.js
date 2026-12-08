@@ -320,6 +320,9 @@ export class OfflineMajlis {
     const room = this.room;
     if (!room || room.status !== 'playing') return;
 
+    // Never drop an open question: freeze its tally before the turn moves.
+    if (room.activeQuestion) this._settleQuestion();
+
     const unguessed = room.players.filter((p) => !p.guessed);
     const unguessedHumans = unguessed.filter((p) => !p.isBot);
     if (unguessed.length === 0 || unguessedHumans.length === 0) {
@@ -348,7 +351,25 @@ export class OfflineMajlis {
     if (!room || room.status !== 'playing') return;
     const active = room.players[room.currentTurnIndex];
     const token = this.publish ? requestedToken : this.viewerToken || room.hostToken;
-    if (active && active.token === token) this.advanceTurn();
+    if (!active || active.token !== token) return;
+
+    // If this player asked a question and it never got a tally, record the
+    // responses before handing the turn over so nothing is silently dropped.
+    if (room.activeQuestion) this._settleQuestion();
+
+    this.advanceTurn();
+  }
+
+  /** Freeze the pending question with whatever votes arrived, for the feed. */
+  _settleQuestion() {
+    const room = this.room;
+    const question = room?.activeQuestion;
+    if (!question) return;
+    const feedItem = room.feed.find((f) => f.questionId === question.id);
+    if (feedItem) {
+      feedItem.votes = { ...(feedItem.votes || {}), ...(question.votes || {}) };
+      feedItem.settled = true;
+    }
   }
 
   _runBot(bot) {

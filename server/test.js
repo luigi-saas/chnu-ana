@@ -361,3 +361,59 @@ test('Fullscreen mode is wired up with an iOS-safe fallback', async () => {
     assert.ok(t(lang, 'exitFullscreen'), `${lang} missing exitFullscreen`);
   }
 });
+
+test('Every online action forwards the player token (pass/guess/clue/chat regression)', async () => {
+  // Regression guard: Firebase/host mode runs the engine with `publish` set, which
+  // resolves identity ONLY from the requested token. If roomBridge forgets to pass
+  // myToken the action is silently dropped — the exact bug where "pass" and
+  // "respond" appeared to do nothing in live/online play.
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const bridge = read('../src/lib/roomBridge.js');
+
+  // The local-engine branch must always identify the caller by token. (The
+  // guest branch is fine: the socket session is bound to the player already.)
+  const localCalls = [
+    ['revealClue', 'revealClue(myToken)'],
+    ['makeGuess', 'makeGuess(guess, myToken)'],
+    ['passTurn', 'passTurn(myToken)'],
+    ['sendChat', 'sendChat(text, myToken)'],
+    ['askQuestion', 'askQuestion(myToken, text)'],
+    ['voteQuestion', 'voteQuestion(myToken, questionId, vote)'],
+  ];
+  for (const [fn, expected] of localCalls) {
+    assert.ok(bridge.includes(`ensureOffline().${expected}`), `roomBridge must call ${fn} with myToken`);
+  }
+
+  // And the engine must really move the turn when the token is supplied.
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { serializeRoom } = await import('../src/shared/gameCore.js');
+  const { getCardById } = await import('../src/shared/cards.js');
+  let latest = null;
+  const engine = new OfflineMajlis({
+    viewerToken: 'p1',
+    hostToken: 'p1',
+    publish: (room) => { latest = serializeRoom(room, 'p1', getCardById); },
+    onState() {},
+  });
+  engine.createRoom({ playerToken: 'p1', name: 'Amina', avatar: 'tarbouche', botCount: 2 });
+  engine.startRound({ resetMatch: true });
+
+  const before = latest.activePlayerToken;
+  engine.passTurn(before);
+  assert.notEqual(latest.activePlayerToken, before, 'pass with a token must move the turn');
+
+  // A question left open when the turn ends keeps its tally in the feed.
+  const currentToken = latest.activePlayerToken;
+  engine.askQuestion(currentToken, 'Am I edible?');
+  const questionId = latest.activeQuestion.id;
+  const voterToken = latest.players.find((p) => p.token !== currentToken).token;
+  engine.voteQuestion(voterToken, questionId, 'yes');
+  assert.equal(latest.activeQuestion.votes[voterToken]?.vote, 'yes', 'a real player token must be able to respond');
+
+  engine.passTurn(currentToken);
+  const feedItem = latest.feed.find((f) => f.questionId === questionId);
+  assert.equal(feedItem.settled, true, 'the open question is settled when the turn ends');
+  assert.equal(feedItem.votes[voterToken]?.vote, 'yes', 'votes survive the turn change');
+  engine.destroy();
+});
