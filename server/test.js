@@ -6,13 +6,20 @@ import { io as createClient } from 'socket.io-client';
 import { CARDS, CATEGORIES, checkCardGuess, getCardById, normalizeGuess } from '../src/shared/cards.js';
 import { attachSocketHandlers } from './socketHandlers.js';
 
-test('Deck has 60 Moroccan cards across 4 categories', () => {
-  assert.equal(CATEGORIES.length, 4);
-  assert.equal(CARDS.length, 60);
-  for (const cat of ['animals', 'food', 'celebrities', 'objects']) {
-    const count = CARDS.filter((c) => c.category === cat).length;
-    assert.equal(count, 15, `Expected 15 cards in ${cat}`);
+test('Deck has 79 Moroccan cards across 5 categories, each with real art', () => {
+  assert.equal(CATEGORIES.length, 5);
+  assert.equal(CARDS.length, 79);
+  for (const cat of CATEGORIES) {
+    const count = CARDS.filter((c) => c.category === cat.id).length;
+    assert.ok(count >= 13, `Expected at least 13 cards in ${cat.id}, got ${count}`);
   }
+  // every card must point at a real photo file
+  for (const card of CARDS) {
+    assert.ok(card.image, `${card.id} has no image`);
+    assert.match(card.image, /^\/cards\/photos\/[a-z0-9-]+\.jpg$/);
+  }
+  const ids = new Set(CARDS.map((c) => c.id));
+  assert.equal(ids.size, CARDS.length, 'card ids must be unique');
 });
 
 test('Multilingual & fuzzy guess matching works across English, French, Darija, and typos', () => {
@@ -161,7 +168,8 @@ test('Fuzzy guessing never confuses two different cards', () => {
   assert.equal(checkCardGuess(getCardById('hammam-bucket'), 'balta').exact, true);
   assert.equal(checkCardGuess(getCardById('flamingo'), 'flamant rose').exact, true);
   assert.equal(checkCardGuess(getCardById('northern-bald-ibis'), 'ibis').exact, true);
-  assert.equal(checkCardGuess(getCardById('dizzy-dros'), 'dizzy').exact, true);
+  assert.equal(checkCardGuess(getCardById('hicham-el-guerrouj'), 'guerrouj').exact, true);
+  assert.equal(checkCardGuess(getCardById('hicham-el-guerrouj'), 'hicham').exact, true);
 });
 
 test('Offline Majlis (static hosting fallback) plays a full round vs bots', async () => {

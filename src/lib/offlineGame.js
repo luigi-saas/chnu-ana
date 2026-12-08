@@ -24,7 +24,7 @@ import {
   shuffle,
 } from '../shared/gameCore.js';
 
-const ALL_CATEGORIES = ['animals', 'food', 'celebrities', 'objects'];
+const ALL_CATEGORIES = ['animals', 'food', 'celebrities', 'objects', 'landmarks'];
 const REVEAL_VOTE_DELAY = 1200;
 
 function newPlayer({ token, name, avatar, isBot = false }) {

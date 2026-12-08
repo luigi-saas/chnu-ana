@@ -7,3 +7,8 @@
 .playwright-cli
 dist/
 node_modules
+
+# Image sourcing workspace: full-resolution downloads stay local, only the
+# processed 900x1200 card images in public/cards/photos are committed.
+image-search/
+tools/raw/

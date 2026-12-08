@@ -50,6 +50,18 @@ export const CATEGORIES = [
       ma: 'حوايج مغربية (7wayej)',
     },
   },
+  {
+    id: 'landmarks',
+    color: '#7C3AED',
+    accent: '#F59E0B',
+    icon: '🕌',
+    coverImage: '/cards/photos/chefchaouen.jpg',
+    label: {
+      en: 'Moroccan Landmarks',
+      fr: 'Monuments du Maroc',
+      ma: 'بلايص مغربية مشهورة (Blaiss)',
+    },
+  },
 ];
 
 export const CARDS = [
@@ -57,7 +69,7 @@ export const CARDS = [
   {
     id: 'barbary-macaque',
     category: 'animals',
-    image: '/cards/animals.jpg',
+    image: '/cards/photos/barbary-macaque.jpg',
     artKey: 'macaque',
     palette: ['#1D4ED8', '#EA580C', '#FDE68A'],
     names: {
@@ -76,7 +88,7 @@ export const CARDS = [
   {
     id: 'dromedary-camel',
     category: 'animals',
-    image: '/cards/camel.jpg',
+    image: '/cards/photos/dromedary-camel.jpg',
     artKey: 'camel',
     palette: ['#D97706', '#9A3412', '#FEF3C7'],
     names: {
@@ -95,7 +107,7 @@ export const CARDS = [
   {
     id: 'fennec-fox',
     category: 'animals',
-    image: '/cards/fennec.jpg',
+    image: '/cards/photos/fennec-fox.jpg',
     artKey: 'fennec',
     palette: ['#EA580C', '#0D9488', '#FFEDD5'],
     names: {
@@ -114,7 +126,7 @@ export const CARDS = [
   {
     id: 'tree-climbing-goat',
     category: 'animals',
-    image: '/cards/argan-goat.jpg',
+    image: '/cards/photos/tree-climbing-goat.jpg',
     artKey: 'goat',
     palette: ['#059669', '#D97706', '#ECFDF5'],
     names: {
@@ -133,7 +145,7 @@ export const CARDS = [
   {
     id: 'atlas-lion',
     category: 'animals',
-    image: '/cards/atlas-lion.jpg',
+    image: '/cards/photos/atlas-lion.jpg',
     artKey: 'lion',
     palette: ['#B91C1C', '#F59E0B', '#FEF2F2'],
     names: {
@@ -153,6 +165,7 @@ export const CARDS = [
     id: 'white-stork',
     category: 'animals',
     artKey: 'stork',
+    image: '/cards/photos/white-stork.jpg',
     palette: ['#0284C7', '#E11D48', '#F0F9FF'],
     names: {
       en: 'Moroccan White Stork',
@@ -171,6 +184,7 @@ export const CARDS = [
     id: 'essaouira-seagull',
     category: 'animals',
     artKey: 'seagull',
+    image: '/cards/photos/essaouira-seagull.jpg',
     palette: ['#1D4ED8', '#0EA5E9', '#EFF6FF'],
     names: {
       en: 'Essaouira Seagull',
@@ -189,6 +203,7 @@ export const CARDS = [
     id: 'barb-horse',
     category: 'animals',
     artKey: 'horse',
+    image: '/cards/photos/barb-horse.jpg',
     palette: ['#7C2D12', '#F59E0B', '#FFFBEB'],
     names: {
       en: 'Tbourida Barb Horse',
@@ -207,6 +222,7 @@ export const CARDS = [
     id: 'spur-tortoise',
     category: 'animals',
     artKey: 'tortoise',
+    image: '/cards/photos/spur-tortoise.jpg',
     palette: ['#15803D', '#CA8A04', '#F0FDF4'],
     names: {
       en: 'Moroccan Garden Tortoise',
@@ -225,6 +241,7 @@ export const CARDS = [
     id: 'atlantic-sardine',
     category: 'animals',
     artKey: 'sardine',
+    image: '/cards/photos/atlantic-sardine.jpg',
     palette: ['#0369A1', '#38BDF8', '#E0F2FE'],
     names: {
       en: 'Moroccan Atlantic Sardine',
@@ -242,7 +259,7 @@ export const CARDS = [
   {
     id: 'flamingo',
     category: 'animals',
-    image: '/cards/flamingo.jpg',
+    image: '/cards/photos/flamingo.jpg',
     artKey: 'flamingo',
     palette: ['#DB2777', '#F472B6', '#FFF1F2'],
     names: {
@@ -262,6 +279,7 @@ export const CARDS = [
     id: 'sous-mule',
     category: 'animals',
     artKey: 'mule',
+    image: '/cards/photos/sous-mule.jpg',
     palette: ['#78716C', '#A16207', '#FAFAF9'],
     names: {
       en: 'Sous Valley Mule (Bghal)',
@@ -280,6 +298,7 @@ export const CARDS = [
     id: 'northern-bald-ibis',
     category: 'animals',
     artKey: 'ibis',
+    image: '/cards/photos/northern-bald-ibis.jpg',
     palette: ['#0D9488', '#7C3AED', '#ECFDF5'],
     names: {
       en: 'Northern Bald Ibis',
@@ -298,6 +317,7 @@ export const CARDS = [
     id: 'dakhla-oyster',
     category: 'animals',
     artKey: 'oyster',
+    image: '/cards/photos/dakhla-oyster.jpg',
     palette: ['#0E7490', '#CBD5E1', '#F0FDFA'],
     names: {
       en: 'Dakhla Oyster',
@@ -316,6 +336,7 @@ export const CARDS = [
     id: 'ouarzazate-scorpion',
     category: 'animals',
     artKey: 'scorpion',
+    image: '/cards/photos/ouarzazate-scorpion.jpg',
     palette: ['#B45309', '#0F172A', '#FEF3C7'],
     names: {
       en: 'Sahara Scorpion',
@@ -335,7 +356,7 @@ export const CARDS = [
   {
     id: 'chicken-tagine',
     category: 'food',
-    image: '/cards/food.jpg',
+    image: '/cards/photos/chicken-tagine.jpg',
     artKey: 'tagine',
     palette: ['#EA580C', '#15803D', '#FEF3C7'],
     names: {
@@ -354,7 +375,7 @@ export const CARDS = [
   {
     id: 'friday-couscous',
     category: 'food',
-    image: '/cards/couscous.jpg',
+    image: '/cards/photos/friday-couscous.jpg',
     artKey: 'couscous',
     palette: ['#D97706', '#047857', '#FFFBEB'],
     names: {
@@ -373,7 +394,7 @@ export const CARDS = [
   {
     id: 'pastilla',
     category: 'food',
-    image: '/cards/pastilla.jpg',
+    image: '/cards/photos/pastilla.jpg',
     artKey: 'pastilla',
     palette: ['#B45309', '#065F46', '#FEF9C3'],
     names: {
@@ -392,7 +413,7 @@ export const CARDS = [
   {
     id: 'harira-soup',
     category: 'food',
-    image: '/cards/harira.jpg',
+    image: '/cards/photos/harira-soup.jpg',
     artKey: 'harira',
     palette: ['#B91C1C', '#D97706', '#FEE2E2'],
     names: {
@@ -412,6 +433,7 @@ export const CARDS = [
     id: 'tanjia-marrakchia',
     category: 'food',
     artKey: 'tanjia',
+    image: '/cards/photos/tanjia-marrakchia.jpg',
     palette: ['#9A3412', '#EA580C', '#FFEDD5'],
     names: {
       en: 'Tanjia Marrakchia',
@@ -430,6 +452,7 @@ export const CARDS = [
     id: 'msemen',
     category: 'food',
     artKey: 'msemen',
+    image: '/cards/photos/msemen.jpg',
     palette: ['#CA8A04', '#EA580C', '#FEF9C3'],
     names: {
       en: 'Msemen (Flaky Flatbread)',
@@ -448,6 +471,7 @@ export const CARDS = [
     id: 'rfissa',
     category: 'food',
     artKey: 'rfissa',
+    image: '/cards/photos/rfissa.jpg',
     palette: ['#A16207', '#15803D', '#FEF3C7'],
     names: {
       en: 'Rfissa with Chicken & Lentils',
@@ -465,7 +489,7 @@ export const CARDS = [
   {
     id: 'chebakia',
     category: 'food',
-    image: '/cards/chebakia.jpg',
+    image: '/cards/photos/chebakia.jpg',
     artKey: 'chebakia',
     palette: ['#B45309', '#F59E0B', '#FFFBEB'],
     names: {
@@ -485,6 +509,7 @@ export const CARDS = [
     id: 'moroccan-mint-tea',
     category: 'food',
     artKey: 'atay',
+    image: '/cards/photos/moroccan-mint-tea.jpg',
     palette: ['#059669', '#D97706', '#ECFDF5'],
     names: {
       en: 'Moroccan Mint Tea (Atay)',
@@ -503,6 +528,7 @@ export const CARDS = [
     id: 'sfenj',
     category: 'food',
     artKey: 'sfenj',
+    image: '/cards/photos/sfenj.jpg',
     palette: ['#D97706', '#92400E', '#FEF3C7'],
     names: {
       en: 'Sfenj (Moroccan Donuts)',
@@ -520,7 +546,7 @@ export const CARDS = [
   {
     id: 'mechoui-lamb',
     category: 'food',
-    image: '/cards/mechoui.jpg',
+    image: '/cards/photos/mechoui-lamb.jpg',
     artKey: 'mechoui',
     palette: ['#92400E', '#F59E0B', '#FFFBEB'],
     names: {
@@ -540,6 +566,7 @@ export const CARDS = [
     id: 'bissara',
     category: 'food',
     artKey: 'bissara',
+    image: '/cards/photos/bissara.jpg',
     palette: ['#65A30D', '#FCD34D', '#F7FEE7'],
     names: {
       en: 'Bissara (Fava Bean Soup)',
@@ -558,6 +585,7 @@ export const CARDS = [
     id: 'seffa-medfouna',
     category: 'food',
     artKey: 'seffa',
+    image: '/cards/photos/seffa-medfouna.jpg',
     palette: ['#F59E0B', '#7C2D12', '#FFF7ED'],
     names: {
       en: 'Seffa Medfouna',
@@ -576,6 +604,7 @@ export const CARDS = [
     id: 'batbout',
     category: 'food',
     artKey: 'batbout',
+    image: '/cards/photos/batbout.jpg',
     palette: ['#CA8A04', '#78350F', '#FEFCE8'],
     names: {
       en: 'Batbout (Moroccan Pita)',
@@ -594,6 +623,7 @@ export const CARDS = [
     id: 'orange-blossom',
     category: 'food',
     artKey: 'orangeblossom',
+    image: '/cards/photos/orange-blossom.jpg',
     palette: ['#F97316', '#FDE68A', '#FFFBEB'],
     names: {
       en: 'Orange Blossom Water (Ma Zahra)',
@@ -612,7 +642,7 @@ export const CARDS = [
   {
     id: 'achraf-hakimi',
     category: 'celebrities',
-    image: '/cards/celebrities.jpg',
+    image: '/cards/photos/achraf-hakimi.jpg',
     artKey: 'hakimi',
     palette: ['#E11D48', '#047857', '#FFE4E6'],
     names: {
@@ -632,6 +662,7 @@ export const CARDS = [
     id: 'yassine-bounou',
     category: 'celebrities',
     artKey: 'bounou',
+    image: '/cards/photos/yassine-bounou.jpg',
     palette: ['#059669', '#E11D48', '#D1FAE5'],
     names: {
       en: 'Yassine Bounou (Bono)',
@@ -650,6 +681,7 @@ export const CARDS = [
     id: 'walid-regragui',
     category: 'celebrities',
     artKey: 'regragui',
+    image: '/cards/photos/walid-regragui.jpg',
     palette: ['#B91C1C', '#15803D', '#FEE2E2'],
     names: {
       en: 'Walid Regragui',
@@ -668,6 +700,7 @@ export const CARDS = [
     id: 'gad-elmaleh',
     category: 'celebrities',
     artKey: 'gad',
+    image: '/cards/photos/gad-elmaleh.jpg',
     palette: ['#4F46E5', '#F59E0B', '#EEF2FF'],
     names: {
       en: 'Gad Elmaleh',
@@ -686,6 +719,7 @@ export const CARDS = [
     id: 'jamal-debbouze',
     category: 'celebrities',
     artKey: 'jamal',
+    image: '/cards/photos/jamal-debbouze.jpg',
     palette: ['#D97706', '#DC2626', '#FEF3C7'],
     names: {
       en: 'Jamel Debbouze',
@@ -704,6 +738,7 @@ export const CARDS = [
     id: 'saad-lamjarred',
     category: 'celebrities',
     artKey: 'saad',
+    image: '/cards/photos/saad-lamjarred.jpg',
     palette: ['#7C3AED', '#EC4899', '#F5F3FF'],
     names: {
       en: 'Saad Lamjarred',
@@ -718,46 +753,49 @@ export const CARDS = [
       ma: ['مغني مغربي مول أغنية أنت معلم', 'دار ملايير المشاهدات فاليوتيوب بالدارجة', 'معروف باللباس العصري والنظارات فالخشبة'],
     },
   },
-  {
-    id: 'samira-said',
+{
+    id: 'hakim-ziyech',
     category: 'celebrities',
-    artKey: 'samira',
-    palette: ['#DB2777', '#F59E0B', '#FDF2F8'],
+    artKey: 'ziyech',
+    image: '/cards/photos/hakim-ziyech.jpg',
+    palette: ['#B91C1C', '#0D9488', '#FEF2F2'],
     names: {
-      en: 'Samira Said (The Diva)',
-      fr: 'Samira Saïd',
-      ma: 'سميرة سعيد (الديفا)',
+      en: 'Hakim Ziyech',
+      fr: 'Hakim Ziyech',
+      ma: 'حكيم زياش (Ziyech)',
     },
-    aliases: ['samira', 'samira said', 'diva', 'سميرة سعيد'],
-    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'female' },
+    aliases: ['ziyech', 'hakim ziyech', 'حكيم زياش', 'زياش'],
+    traits: { living: true, human: true, sport: true, music: false, comedy: false, gender: 'male' },
     clues: {
-      en: ['Legendary Rabat-born Arabic pop Diva spanning 4 decades', 'Sang global smash hit "Youm Wara Youm" & "Mazal"', 'Started singing as a child prodigy on Moroccan TV'],
-      fr: ['Grande Diva de la chanson arabe née à Rabat', 'Interprète des tubes « Youm Wara Youm » et « Mazal »', 'Carrière légendaire commencée enfant au Maroc'],
-      ma: ['الديفا المغربية بنت الرباط', 'صاحبة أغنية يوم ورا يوم ومازال', 'أسطورة الغناء العصري لأكثر من 40 عام'],
+      en: ['Left-footed winger famous for his silky crosses', 'Nicknamed “The Wizard” by Chelsea fans', 'Born in Dronten, chose Morocco and dazzled at the World Cup'],
+      fr: ['Ailier gaucher célèbre pour ses centres soyeux', 'Surnommé « le Magicien » par les fans de Chelsea', 'Né à Dronten, a choisi le Maroc et brillé en Coupe du monde'],
+      ma: ['لاعب جنوبي عندو رجل يسرى ذهبية', 'كيتسمى الساحر فتشيلسي', 'ختار المغرب وبدع فالمونديال'],
     },
   },
-  {
-    id: 'elgrande-toto',
+{
+    id: 'sofia-boutella',
     category: 'celebrities',
-    artKey: 'toto',
-    palette: ['#1E293B', '#10B981', '#F1F5F9'],
+    artKey: 'boutella',
+    image: '/cards/photos/sofia-boutella.jpg',
+    palette: ['#7C3AED', '#F59E0B', '#F5F3FF'],
     names: {
-      en: 'ElGrandeToto',
-      fr: 'ElGrandeToto',
-      ma: 'طوطو (ElGrandeToto)',
+      en: 'Sofia Boutella',
+      fr: 'Sofia Boutella',
+      ma: 'صوفيا بوتلة (Boutella)',
     },
-    aliases: ['toto', 'elgrandetoto', 'el grande toto', 'طوطو'],
-    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'male' },
+    aliases: ['sofia boutella', 'boutella', 'sofia', 'صوفيا بوتلة'],
+    traits: { living: true, human: true, sport: false, music: false, comedy: false, gender: 'female' },
     clues: {
-      en: ['Casablanca rapper & most-streamed artist in MENA on Spotify', 'Album "Caméléon" broke streaming records across North Africa', 'Raps effortlessly switching Darija, French, and English'],
-      fr: ['Rappeur casablancais le plus écouté de la région MENA', 'Son album « Caméléon » a battu tous les records de streams', 'Mélange darija, français et anglais dans ses morceaux'],
-      ma: ['راپور ولد كازا الأكثر استماعاً فشمال إفريقيا', 'صاحب ألبوم كاميليون ومالي ومغربي', 'كيمزج الدارجة والفرنسية فالراب'],
+      en: ['Algerian-French dancer turned Hollywood action star', 'Played the blade-legged assassin in Kingsman', 'Trained in rhythmic gymnastics before film fame'],
+      fr: ['Danseuse franco-algérienne devenue star hollywoodienne', 'A joué l’assassine aux jambes-lames dans Kingsman', 'Ancienne gymnaste rythmique de haut niveau'],
+      ma: ['راقصة جزائرية-فرنسية ولّات نجمة هوليوود', 'لعبت دور القاتلة ففيلم Kingsman', 'كانت لاعبة جمباز قبل السينما'],
     },
   },
   {
     id: 'nawal-el-moutawakel',
     category: 'celebrities',
     artKey: 'nawal',
+    image: '/cards/photos/nawal-el-moutawakel.jpg',
     palette: ['#DC2626', '#059669', '#FEF2F2'],
     names: {
       en: 'Nawal El Moutawakel',
@@ -772,64 +810,68 @@ export const CARDS = [
       ma: ['بطلة أولمبية ربحات الذهب فلوس أنجلوس 1984', 'أول امرأة مغربية وعربية وإفريقية كتربح ذهب أولمبي', 'عداءة تاريخية فسباق 400 متر حواجز'],
     },
   },
-  {
-    id: 'hassan-el-fed',
+{
+    id: 'leila-slimani',
     category: 'celebrities',
-    artKey: 'kebbour',
-    palette: ['#92400E', '#F59E0B', '#FEF3C7'],
+    artKey: 'slimani',
+    image: '/cards/photos/leila-slimani.jpg',
+    palette: ['#0F766E', '#E11D48', '#F0FDFA'],
     names: {
-      en: 'Hassan El Fed (Kebbour)',
-      fr: 'Hassan El Fed (Kebbour)',
-      ma: 'حسن الفد (كبور)',
+      en: 'Leïla Slimani',
+      fr: 'Leïla Slimani',
+      ma: 'ليلى سليماني (Slimani)',
     },
-    aliases: ['hassan el fed', 'el fed', 'kebbour', 'kbour', 'حسن الفد', 'كبور'],
-    traits: { living: true, human: true, sport: false, music: false, comedy: true, gender: 'male' },
+    aliases: ['leila slimani', 'slimani', 'ليلى سليماني'],
+    traits: { living: true, human: true, sport: false, music: false, comedy: false, gender: 'female' },
     clues: {
-      en: ['Beloved Moroccan Ramadan TV comedy master', 'Creator of hilarious mustachioed character "Kebbour" & "Chanily TV"', 'Wears a rural turban (rezza) and bickers with Chaibia!'],
-      fr: ['Maître incontesté de l’humour télévisé du Ramadan au Maroc', 'Créateur du personnage culte « Kebbour » et de « Chanily TV »', 'Célèbre pour sa moustache, sa rezza et ses dialogues avec Chaïbia'],
-      ma: ['عملاق الكوميديا المغربية فرمضان', 'مول شخصية كبور مع الشعيبية والحبيب', 'معروف بالموصل والموسطاش والقفشات الساخرة'],
+      en: ['Won the Prix Goncourt for “Chanson douce”', 'Franco-Moroccan novelist born in Rabat', 'Her book “Lullaby” became a global bestseller'],
+      fr: ['A remporté le Prix Goncourt pour « Chanson douce »', 'Romancière franco-marocaine née à Rabat', 'Traduite dans plus de quarante langues'],
+      ma: ['ربحت جائزة غونكور على رواية Chanson douce', 'كاتبة مغربية-فرنسية أصلها من الرباط', 'كتبها مترجمة لأكثر من 40 لغة'],
     },
   },
-  {
-    id: 'dizzy-dros',
+{
+    id: 'hicham-el-guerrouj',
     category: 'celebrities',
-    artKey: 'dizzy',
-    palette: ['#0F172A', '#F59E0B', '#F8FAFC'],
+    artKey: 'guerrouj',
+    image: '/cards/photos/hicham-el-guerrouj.jpg',
+    palette: ['#1D4ED8', '#F59E0B', '#EFF6FF'],
     names: {
-      en: 'Dizzy DROS',
-      fr: 'Dizzy DROS',
-      ma: 'ديزي دروس',
+      en: 'Hicham El Guerrouj',
+      fr: 'Hicham El Guerrouj',
+      ma: 'هشام الكروج (El Guerrouj)',
     },
-    aliases: ['dizzy dros', 'dizzy', 'dros', 'ديزي دروس', 'ديزي'],
-    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'male' },
+    aliases: ['el guerrouj', 'guerrouj', 'hicham', 'الكروج', 'هشام الكروج'],
+    traits: { living: true, human: true, sport: true, music: false, comedy: false, gender: 'male' },
     clues: {
-      en: ['Casablanca rap heavyweight behind the anthem “M3a L3echran”', 'Wears dark shades and delivers playful punchline-heavy verses', 'One of the biggest Moroccan rap names on YouTube'],
-      fr: ['Poids lourd du rap casablancais derrière « M3a L3echran »', 'Lunettes noires et punchlines pleines d’humour', 'L’un des plus gros noms du rap marocain sur YouTube'],
-      ma: ['من كبار الراب فكازا ومول أغنية مع العشران', 'كيلبس النظرات وكيقول كلام فيه ضحك وذكاء', 'من أشهر رابورات المغرب فاليوتيوب'],
+      en: ['“King of the Mile” from Berkane', 'Won 1500m & 5000m gold at Athens 2004', 'Still holds the 1500m world record'],
+      fr: ['« Roi du mile » originaire de Berkane', 'Double champion olympique à Athènes 2004', 'Détient toujours le record du monde du 1500 m'],
+      ma: ['ملك المايل من بركان', 'جاب الذهب ف1500 و5000 متر فأثينا 2004', 'مازال عندو الرقم القياسي العالمي ف1500'],
     },
   },
-  {
-    id: 'ahmed-soultan',
+{
+    id: 'nora-fatehi',
     category: 'celebrities',
-    artKey: 'soultan',
-    palette: ['#0E7490', '#F59E0B', '#ECFEFF'],
+    artKey: 'nora',
+    image: '/cards/photos/nora-fatehi.jpg',
+    palette: ['#BE123C', '#F59E0B', '#FFF1F2'],
     names: {
-      en: 'Ahmed Soultan',
-      fr: 'Ahmed Soultan',
-      ma: 'أحمد سلطان',
+      en: 'Nora Fatehi',
+      fr: 'Nora Fatehi',
+      ma: 'نورا فتحي (Nora Fatehi)',
     },
-    aliases: ['ahmed soultan', 'soultan', 'sultan', 'أحمد سلطان', 'سلطان'],
-    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'male' },
+    aliases: ['nora fatehi', 'nora', 'fatehi', 'نورا فتحي'],
+    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'female' },
     clues: {
-      en: ['Moroccan singer nicknamed “The Voice of the Atlas”', 'Blends Amazigh rhythms with soul and Afropop', 'First Moroccan artist nominated for a Grammy in world music'],
-      fr: ['Chanteur marocain surnommé « la voix de l’Atlas »', 'Mélange rythmes amazighs, soul et Afropop', 'Premier Marocain nommé aux Grammy en musique du monde'],
-      ma: ['مغني كيتسمى بصوت الأطلس', 'كيخلط الإيقاع الأمازيغي مع السول والأفروبوب', 'من أول المغاربة المرشحين لجائزة غرامي'],
+      en: ['Casablanca-born dancer who became a Bollywood idol', 'Famous for the hit song “Dilbar”', 'Judges dance shows in India today'],
+      fr: ['Danseuse née à Casablanca devenue idole de Bollywood', 'Connue pour le tube « Dilbar »', 'Juge aujourd’hui des émissions de danse en Inde'],
+      ma: ['راقصة من الدار البيضاء ولّات نجمة بوليوود', 'شهيرة بأغنية Dilbar', 'دابا كتحكم فبرامج الرقص فالهند'],
     },
   },
   {
     id: 'rachid-el-ouali',
     category: 'celebrities',
     artKey: 'ouali',
+    image: '/cards/photos/rachid-el-ouali.jpg',
     palette: ['#1E3A8A', '#FBBF24', '#EFF6FF'],
     names: {
       en: 'Rachid El Ouali',
@@ -848,6 +890,7 @@ export const CARDS = [
     id: 'tahar-ben-jelloun',
     category: 'celebrities',
     artKey: 'tahar',
+    image: '/cards/photos/tahar-ben-jelloun.jpg',
     palette: ['#78350F', '#0D9488', '#FFFBEB'],
     names: {
       en: 'Tahar Ben Jelloun',
@@ -866,6 +909,7 @@ export const CARDS = [
     id: 'ibtissam-tiskat',
     category: 'celebrities',
     artKey: 'tiskat',
+    image: '/cards/photos/ibtissam-tiskat.jpg',
     palette: ['#BE123C', '#FBBF24', '#FFF1F2'],
     names: {
       en: 'Ibtissam Tiskat',
@@ -885,7 +929,7 @@ export const CARDS = [
   {
     id: 'berrad-teapot',
     category: 'objects',
-    image: '/cards/objects.jpg',
+    image: '/cards/photos/berrad-teapot.jpg',
     artKey: 'berrad',
     palette: ['#1D4ED8', '#F59E0B', '#EFF6FF'],
     names: {
@@ -904,7 +948,7 @@ export const CARDS = [
   {
     id: 'babouche-belgha',
     category: 'objects',
-    image: '/cards/babouche.jpg',
+    image: '/cards/photos/babouche-belgha.jpg',
     artKey: 'belgha',
     palette: ['#EAB308', '#1D4ED8', '#FEFCE8'],
     names: {
@@ -923,7 +967,7 @@ export const CARDS = [
   {
     id: 'tarbouche-fez',
     category: 'objects',
-    image: '/cards/tarbouche.jpg',
+    image: '/cards/photos/tarbouche-fez.jpg',
     artKey: 'tarbouche',
     palette: ['#B91C1C', '#111827', '#FEE2E2'],
     names: {
@@ -942,7 +986,7 @@ export const CARDS = [
   {
     id: 'fanous-lantern',
     category: 'objects',
-    image: '/cards/lantern.jpg',
+    image: '/cards/photos/fanous-lantern.jpg',
     artKey: 'fanous',
     palette: ['#D97706', '#7C3AED', '#FEF3C7'],
     names: {
@@ -962,6 +1006,7 @@ export const CARDS = [
     id: 'jellaba',
     category: 'objects',
     artKey: 'jellaba',
+    image: '/cards/photos/jellaba.jpg',
     palette: ['#0F766E', '#F59E0B', '#F0FDFA'],
     names: {
       en: 'Moroccan Hooded Jellaba',
@@ -980,6 +1025,7 @@ export const CARDS = [
     id: 'khatem-zellige',
     category: 'objects',
     artKey: 'zellige',
+    image: '/cards/photos/khatem-zellige.jpg',
     palette: ['#1D4ED8', '#059669', '#EFF6FF'],
     names: {
       en: 'Zellige Mosaic Star Tile',
@@ -998,6 +1044,7 @@ export const CARDS = [
     id: 'hammam-kessa',
     category: 'objects',
     artKey: 'kessa',
+    image: '/cards/photos/hammam-kessa.jpg',
     palette: ['#1F2937', '#E11D48', '#F3F4F6'],
     names: {
       en: 'Hammam Scrubbing Glove (Kiis / Kessa)',
@@ -1016,6 +1063,7 @@ export const CARDS = [
     id: 'amazigh-zarbia',
     category: 'objects',
     artKey: 'zarbia',
+    image: '/cards/photos/amazigh-zarbia.jpg',
     palette: ['#DC2626', '#F59E0B', '#FEF2F2'],
     names: {
       en: 'Amazigh Wool Carpet (Zarbia)',
@@ -1033,7 +1081,7 @@ export const CARDS = [
   {
     id: 'guembri-sintir',
     category: 'objects',
-    image: '/cards/guembri.jpg',
+    image: '/cards/photos/guembri-sintir.jpg',
     artKey: 'guembri',
     palette: ['#78350F', '#0284C7', '#FEF3C7'],
     names: {
@@ -1053,6 +1101,7 @@ export const CARDS = [
     id: 'mbikhra-censer',
     category: 'objects',
     artKey: 'mbikhra',
+    image: '/cards/photos/mbikhra-censer.jpg',
     palette: ['#B45309', '#7C2D12', '#FFFBEB'],
     names: {
       en: 'Moroccan Incense Burner (Mbikhra)',
@@ -1071,6 +1120,7 @@ export const CARDS = [
     id: 'doum-palm-hat',
     category: 'objects',
     artKey: 'palmhat',
+    image: '/cards/photos/doum-palm-hat.jpg',
     palette: ['#A16207', '#84CC16', '#FEFCE8'],
     names: {
       en: 'Doum Palm Woven Hat',
@@ -1089,6 +1139,7 @@ export const CARDS = [
     id: 'beldi-couscous-plate',
     category: 'objects',
     artKey: 'coussousplate',
+    image: '/cards/photos/beldi-couscous-plate.jpg',
     palette: ['#0EA5E9', '#F59E0B', '#F0F9FF'],
     names: {
       en: 'Beldi Couscous Steamer (Kisksu)',
@@ -1107,6 +1158,7 @@ export const CARDS = [
     id: 'hammam-bucket',
     category: 'objects',
     artKey: 'baltahammam',
+    image: '/cards/photos/hammam-bucket.jpg',
     palette: ['#0891B2', '#F97316', '#ECFEFF'],
     names: {
       en: 'Hammam Bucket (Baltat El Hammam)',
@@ -1125,6 +1177,7 @@ export const CARDS = [
     id: 'chacha-glass',
     category: 'objects',
     artKey: 'chacha',
+    image: '/cards/photos/chacha-glass.jpg',
     palette: ['#0369A1', '#FDE047', '#F0F9FF'],
     names: {
       en: 'Moroccan Tea Glass (Charb Aatay)',
@@ -1143,6 +1196,7 @@ export const CARDS = [
     id: 'jadida-water-jar',
     category: 'objects',
     artKey: 'jar',
+    image: '/cards/photos/jadida-water-jar.jpg',
     palette: ['#B45309', '#0D9488', '#FFFBEB'],
     names: {
       en: 'Clay Water Jar (Khabia)',
@@ -1155,6 +1209,373 @@ export const CARDS = [
       en: ['Earthenware jar that keeps drinking water naturally cool', 'Found in Moroccan courtyards and rural kitchens', 'Covered with a painted ceramic lid and a cup'],
       fr: ['Jarre en terre cuite qui garde l’eau naturellement fraîche', 'Présente dans les patios et cuisines rurales marocaines', 'Surmontée d’un couvercle peint et d’un gobelet'],
       ma: ['خابية ديال الطين كتحافظ على برودة الماء', 'كتلقاها فالأحواش والكوزينات القروية', 'مغطاة بغطاء مزوق وكأس'],
+    },
+  },
+
+  // ==================== LANDMARKS (8) ====================
+  {
+    id: 'hassan-ii-mosque-plaza',
+    category: 'landmarks',
+    artKey: 'moroccoplaza',
+    image: '/cards/photos/chellah.jpg',
+    palette: ['#0D9488', '#F59E0B', '#F0FDFA'],
+    names: {
+      en: 'Chellah Necropolis (Rabat)',
+      fr: 'Nécropole de Chellah (Rabat)',
+      ma: 'شالة (Chellah)',
+    },
+    aliases: ['chellah', 'chella', 'necropolis', 'rabat ruins', 'شالة'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Ancient Roman & Merinid ruins inside Rabat', 'White storks nest on its crumbling towers', 'A peaceful walled city of the dead'],
+      fr: ['Ruines romaines et mérinides à Rabat', 'Les cigognes nichent sur ses tours', 'Cité des morts paisible et fortifiée'],
+      ma: ['خراب روماني ومريني وسط الرباط', 'البلارج كيعشش فوق البروج ديالو', 'مدينة الأموات الهادية'],
+    },
+  },
+  {
+    id: 'jemaa-el-fna-souk',
+    category: 'landmarks',
+    artKey: 'fnasquare',
+    image: '/cards/photos/jemaa-el-fna.jpg',
+    palette: ['#EA580C', '#F59E0B', '#FFF7ED'],
+    names: {
+      en: 'Jemaa el-Fnaa (Marrakech)',
+      fr: 'Jemaa el-Fna (Marrakech)',
+      ma: 'جامع الفنا (Jemaa el-Fna)',
+    },
+    aliases: ['jemaa el fna', 'jamaa el fna', 'fna', 'marrakech square', 'جامع الفنا'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Giant square in the heart of Marrakech', 'Storytellers, snake charmers and juice stalls', 'UNESCO-listed living open-air theatre'],
+      fr: ['Immense place au cœur de Marrakech', 'Conteurs, charmeurs de serpents et jus d’orange', 'Théâtre à ciel ouvert classé UNESCO'],
+      ma: ['ساحة كبيرة فقلب مراكش', 'الحكايات والحوايش وعصير البرتقال', 'مسرح فالهواء الطلق مسجل فاليونسكو'],
+    },
+  },
+  {
+    id: 'chefchaouen-blue',
+    category: 'landmarks',
+    artKey: 'bluecity',
+    image: '/cards/photos/chefchaouen.jpg',
+    palette: ['#1D4ED8', '#38BDF8', '#EFF6FF'],
+    names: {
+      en: 'Chefchaouen (The Blue City)',
+      fr: 'Chefchaouen (La Ville Bleue)',
+      ma: 'شفشاون (المدينة الزرقاء)',
+    },
+    aliases: ['chefchaouen', 'chaouen', 'blue city', 'شفشاون', 'المدينة الزرقاء'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Rif mountain town painted every shade of blue', 'Instagram-famous painted stairways', 'Founded by a Berber tribe in the Rif'],
+      fr: ['Ville du Rif peinte dans tous les bleus', 'Escaliers colorés célèbres sur Instagram', 'Fondée par une tribu berbère du Rif'],
+      ma: ['مدينة فجبال الريف مصبوغة بالزرق', 'الدروج الزرقين المشهورين فأنستغرام', 'تأسست من طرف قبيلة أمازيغية فالريف'],
+    },
+  },
+  {
+    id: 'ait-benhaddou-ksar',
+    category: 'landmarks',
+    artKey: 'ksar',
+    image: '/cards/photos/ait-benhaddou.jpg',
+    palette: ['#C2410C', '#D97706', '#FFF7ED'],
+    names: {
+      en: 'Aït Benhaddou Kasbah',
+      fr: 'Ksar d’Aït Benhaddou',
+      ma: 'قصر آيت بن حدو (Ait Benhaddou)',
+    },
+    aliases: ['ait benhaddou', 'ait ben haddou', 'ksar', 'kasbah', 'ايت بن حدو'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Mud-brick fortified village on the road to Ouarzazate', 'Film set for Gladiator and Game of Thrones', 'A earthen ksar on UNESCO’s list'],
+      fr: ['Village fortifié en pisé près d’Ouarzazate', 'Décor de Gladiator et Game of Thrones', 'Ksar en terre classé UNESCO'],
+      ma: ['قصر مبني بالطين فطريق ورزازات', 'تصورو فيه أفلام بحال Gladiator', 'قصر ترابي مسجل فاليونسكو'],
+    },
+  },
+  {
+    id: 'volubilis-mosaics',
+    category: 'landmarks',
+    artKey: 'romans',
+    image: '/cards/photos/volubilis.jpg',
+    palette: ['#78716C', '#0D9488', '#FAFAF9'],
+    names: {
+      en: 'Volubilis Roman Ruins',
+      fr: 'Site romain de Volubilis',
+      ma: 'وليلي الرومانية (Volubilis)',
+    },
+    aliases: ['volubilis', 'roman ruins', 'وليلي', 'وليلي الرومانية'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Roman capital near Meknes with intact mosaics', 'Basilica arches stand in open countryside', 'Once the capital of Roman Mauretania'],
+      fr: ['Capitale romaine près de Meknès aux mosaïques intactes', 'Arcs de basilique en pleine campagne', 'Ancienne capitale de la Maurétanie romaine'],
+      ma: ['عاصمة رومانية قرب مكناس وفيها موزاييك', 'قوس بازيليك واقف فالطبيعة', 'كانت عاصمة موريتانيا الرومانية'],
+    },
+  },
+  {
+    id: 'koutoubia-minaret',
+    category: 'landmarks',
+    artKey: 'koutoubia',
+    image: '/cards/photos/koutoubia.jpg',
+    palette: ['#B45309', '#0D9488', '#FFFBEB'],
+    names: {
+      en: 'Koutoubia Minaret (Marrakech)',
+      fr: 'Minaret de la Koutoubia (Marrakech)',
+      ma: 'صومعة الكتبية (Koutoubia)',
+    },
+    aliases: ['koutoubia', 'kutubiyya', 'minaret', 'الكتبية', 'صومعة الكتبية'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Tallest building in Marrakech at 77 metres', 'Its square tower inspired Seville’s Giralda', 'Name means “the booksellers’ mosque”'],
+      fr: ['Plus haut monument de Marrakech (77 m)', 'Sa tour carrée a inspiré la Giralda de Séville', 'Son nom signifie « la mosquée des libraires »'],
+      ma: ['أعلى بناء فمراكش بـ77 متر', 'الصومعة ديالها ألهمات جيرالدا فإشبيلية', 'سميتها كتعني جامع الكتبيين'],
+    },
+  },
+  {
+    id: 'todgha-canyon',
+    category: 'landmarks',
+    artKey: 'canyon',
+    image: '/cards/photos/todgha-gorge.jpg',
+    palette: ['#9A3412', '#F59E0B', '#FFFBEB'],
+    names: {
+      en: 'Todgha Gorge',
+      fr: 'Gorges du Todgha',
+      ma: 'واد تودغا (Todgha)',
+    },
+    aliases: ['todgha', 'todra', 'gorge', 'canyon', 'تودغا'],
+    traits: { living: false, human: false, edible: false, natural: true, historic: false, water: true },
+    clues: {
+      en: ['Sheer 300-metre canyon cliffs near Tinghir', 'Rock climbers’ paradise in the High Atlas', 'A river runs through its narrow walls'],
+      fr: ['Falaises de 300 m près de Tinghir', 'Paradis de l’escalade dans le Haut Atlas', 'Une rivière traverse ses parois étroites'],
+      ma: ['جروف بـ300 متر قرب تنغير', 'جنة متسلقي الصخور فالأطلس الكبير', 'واد كيدوز بين الجروف الضيقين'],
+    },
+  },
+  {
+    id: 'chouara-tannery',
+    category: 'landmarks',
+    artKey: 'tannery',
+    image: '/cards/photos/fes-tannery.jpg',
+    palette: ['#B45309', '#EAB308', '#FEFCE8'],
+    names: {
+      en: 'Chouara Tannery (Fes)',
+      fr: 'Tannerie Chouara (Fès)',
+      ma: 'الدباغة ديال الشعارة (Chouara)',
+    },
+    aliases: ['tannery', 'chouara', 'fes tannery', 'دباغة', 'الشعارة'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Honeycomb vats of dye in the Fes medina', 'Men colour leather in stone pits by hand', 'Famous for that mint-leaf smell test'],
+      fr: ['Cuves colorées en nid d’abeille à Fès', 'Le cuir est teint à la main dans des fosses', 'Célèbre pour son odeur… et la menthe offerte'],
+      ma: ['الحفر الملونة بحال خلية النحل ففاس', 'الجلد كيتصبغ باليد فالحفر', 'معروفة بالريحة والنعناع اللي كيعطيوك'],
+    },
+  },
+  {
+    id: 'legzira-arches',
+    category: 'landmarks',
+    artKey: 'legzira',
+    image: '/cards/photos/legzira-beach.jpg',
+    palette: ['#B91C1C', '#0EA5E9', '#FEF2F2'],
+    names: {
+      en: 'Legzira Beach Arches',
+      fr: 'Arches de Legzira',
+      ma: 'الأقواس ديال لكزيرة (Legzira)',
+    },
+    aliases: ['legzira', 'legzira beach', 'arch', 'لكزيرة'],
+    traits: { living: false, human: false, edible: false, natural: true, historic: false, water: true },
+    clues: {
+      en: ['Giant red rock arches on the Atlantic coast', 'Near Sidi Ifni in the south', 'One of its famous arches collapsed in 2016'],
+      fr: ['Arches de roche rouge sur l’Atlantique', 'Près de Sidi Ifni dans le sud', 'Une de ses arches s’est effondrée en 2016'],
+      ma: ['أقواس حمرا كبار على المحيط الأطلسي', 'قرب سيدي إفني فالجنوب', 'واحد من الأقواس طاح فـ2016'],
+    },
+  },
+  {
+    id: 'erg-chebbi-dunes',
+    category: 'landmarks',
+    artKey: 'dunes',
+    image: '/cards/photos/erg-chebbi.jpg',
+    palette: ['#C2410C', '#F59E0B', '#FFFBEB'],
+    names: {
+      en: 'Erg Chebbi Dunes (Merzouga)',
+      fr: 'Dunes de l’Erg Chebbi (Merzouga)',
+      ma: 'كثبان مرزوكة (Merzouga)',
+    },
+    aliases: ['erg chebbi', 'merzouga', 'dunes', 'مرزوكة', 'كثبان'],
+    traits: { living: false, human: false, edible: false, natural: true, historic: false, water: false },
+    clues: {
+      en: ['Orange sand dunes up to 150 metres high', 'Camel treks and desert camps at Merzouga', 'The Sahara’s most famous Moroccan dunes'],
+      fr: ['Dunes orangées hautes de 150 m', 'Méharées et campements à Merzouga', 'Les dunes marocaines les plus célèbres'],
+      ma: ['كثبان رملية برتقالية بـ150 متر علو', 'الجمال والخيام فمرزوكة', 'أشهر كثبان مغربية فالصحراء'],
+    },
+  },
+  {
+    id: 'bab-mansour-gate',
+    category: 'landmarks',
+    artKey: 'bab',
+    image: '/cards/photos/bab-mansour.jpg',
+    palette: ['#0F766E', '#F59E0B', '#F0FDFA'],
+    names: {
+      en: 'Bab Mansour Gate (Meknes)',
+      fr: 'Porte Bab Mansour (Meknès)',
+      ma: 'باب المنصور (Bab Mansour)',
+    },
+    aliases: ['bab mansour', 'meknes gate', 'meknes', 'باب المنصور'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['Grandest gate in Morocco, in imperial Meknes', 'Zellige and marble columns frame the arch', 'Built under Sultan Moulay Ismail'],
+      fr: ['La plus belle porte du Maroc, à Meknès', 'Zellige et colonnes de marbre autour de l’arche', 'Édifiée sous Moulay Ismaïl'],
+      ma: ['أكبر باب فالمغرب فمكناس', 'الزليج وأعمدة الرخام حول القوس', 'تبنى فعهد مولاي إسماعيل'],
+    },
+  },
+  {
+    id: 'kasbah-oudayas-rabat',
+    category: 'landmarks',
+    artKey: 'oudayas',
+    image: '/cards/photos/kasbah-oudayas.jpg',
+    palette: ['#1D4ED8', '#F8FAFC', '#EFF6FF'],
+    names: {
+      en: 'Kasbah of the Udayas (Rabat)',
+      fr: 'Kasbah des Oudayas (Rabat)',
+      ma: 'قصبة الأوداية (Oudayas)',
+    },
+    aliases: ['kasbah oudayas', 'oudayas', 'rabat kasbah', 'الأوداية'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: true },
+    clues: {
+      en: ['Blue-and-white kasbah above the Bouregreg river', 'Almohad gate and Andalusian garden inside', 'Rabat’s most photogenic fortress'],
+      fr: ['Kasbah bleue et blanche au-dessus du Bouregreg', 'Porte almohade et jardin andalou', 'La forteresse la plus photogénique de Rabat'],
+      ma: ['قصبة زرقا وبيضا فوق واد بورقراق', 'باب موحدي وجardin أندلسي لداخل', 'أكثر حصن مصور فالرباط'],
+    },
+  },
+  {
+    id: 'bahia-palace-marrakech',
+    category: 'landmarks',
+    artKey: 'bahia',
+    image: '/cards/photos/bahia-palace.jpg',
+    palette: ['#0D9488', '#F59E0B', '#F0FDFA'],
+    names: {
+      en: 'Bahia Palace (Marrakech)',
+      fr: 'Palais Bahia (Marrakech)',
+      ma: 'قصر الباهية (Bahia)',
+    },
+    aliases: ['bahia', 'bahia palace', 'palace marrakech', 'الباهية'],
+    traits: { living: false, human: false, edible: false, natural: false, historic: true, water: false },
+    clues: {
+      en: ['19th-century palace meaning “the brilliant one”', 'Painted cedar ceilings and zellige courtyards', 'Built for a grand vizier’s favourite wife'],
+      fr: ['Palais du XIXe siècle, « la brillante »', 'Plafonds de cèdre peints et patios en zellige', 'Bâti pour la favorite d’un grand vizir'],
+      ma: ['قصر من القرن 19 ومعنا الاسم الزاهية', 'سقفان من الأرز مصبوغة وساحات زليج', 'تبنى لزوجة وزير كبير'],
+    },
+  },
+
+  // ==================== EXTRA CELEBRITIES (3) ====================
+  {
+    id: 'faudel-singer',
+    category: 'celebrities',
+    artKey: 'faudel',
+    image: '/cards/photos/faudel.jpg',
+    palette: ['#B45309', '#0D9488', '#FFFBEB'],
+    names: {
+      en: 'Faudel',
+      fr: 'Faudel',
+      ma: 'فوديل (Faudel)',
+    },
+    aliases: ['faudel', 'فوديل', 'fodel', 'faoudel'],
+    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'male' },
+    clues: {
+      en: ['“Little Prince of Raï” born in France to Algerian parents', 'Star of the hit song “Mon pays”', 'Part of the famous 1,2,3 Soleils trio'],
+      fr: ['« Petit Prince du Raï » né de parents algériens', 'Interprète du tube « Mon pays »', 'Membre du trio culte 1,2,3 Soleils'],
+      ma: ['أمير الراي الصغير مولود ففرنسا من أصول جزائرية', 'صاحب أغنية Mon pays', 'كان مع فرقة 1,2,3 Soleils'],
+    },
+  },
+  {
+    id: 'amel-bent-singer',
+    category: 'celebrities',
+    artKey: 'amel',
+    image: '/cards/photos/amel-bent.jpg',
+    palette: ['#BE185D', '#F59E0B', '#FFF1F2'],
+    names: {
+      en: 'Amel Bent',
+      fr: 'Amel Bent',
+      ma: 'أمل بنت (Amel Bent)',
+    },
+    aliases: ['amel bent', 'amel', 'أمل بنت'],
+    traits: { living: true, human: true, sport: false, music: true, comedy: false, gender: 'female' },
+    clues: {
+      en: ['French pop–R&B singer of Algerian-Moroccan roots', 'Rose to fame on “Nouvelle Star”', 'Voice coach on The Voice France'],
+      fr: ['Chanteuse pop-R&B franco-algéro-marocaine', 'Révélée à la « Nouvelle Star »', 'Coach emblématique de The Voice'],
+      ma: ['مغنية بوب وR&B من أصول جزائرية ومغربية', 'شهرتها بدات من Nouvelle Star', 'مدربة فبرنامج The Voice فرنسا'],
+    },
+  },
+  {
+    id: 'mustapha-haddaoui',
+    category: 'celebrities',
+    artKey: 'haddaoui',
+    image: '/cards/photos/mustapha-el-haddaoui.jpg',
+    palette: ['#15803D', '#F59E0B', '#F0FDF4'],
+    names: {
+      en: 'Mustapha El Haddaoui',
+      fr: 'Mustapha El Haddaoui',
+      ma: 'مصطفى الحداوي (El Haddaoui)',
+    },
+    aliases: ['el haddaoui', 'haddaoui', 'mustapha haddaoui', 'الحداوي'],
+    traits: { living: true, human: true, sport: true, music: false, comedy: false, gender: 'male' },
+    clues: {
+      en: ['Lions of the Atlas midfielder of the 1980s', 'First Moroccan goalscorer at a World Cup (1986)', 'Played for Raja Casablanca and the national team'],
+      fr: ['Milieu des Lions de l’Atlas des années 80', 'Premier buteur marocain en Coupe du monde (1986)', 'Ancien joueur du Raja et des Lions'],
+      ma: ['وسط ميدان ديال أسود الأطلس فالتمانينات', 'أول مغربي يسجل هدف فالمونديال (1986)', 'لعب للرجاء والمنتخب الوطني'],
+    },
+  },
+
+  // ==================== EXTRA OBJECTS (3) ====================
+  {
+    id: 'berber-jewelry',
+    category: 'objects',
+    artKey: 'jewelry',
+    image: '/cards/photos/berber-jewellery.jpg',
+    palette: ['#0F766E', '#E11D48', '#F0FDFA'],
+    names: {
+      en: 'Amazigh Silver Jewellery',
+      fr: 'Bijoux berbères en argent',
+      ma: 'الحلي الأمازيغية (Hlay)',
+    },
+    aliases: ['jewellery', 'jewelry', 'berber silver', 'amazigh jewelry', 'حلي', 'فضة'],
+    traits: { living: false, human: false, edible: false, wearable: true, metal: true, household: false },
+    clues: {
+      en: ['Silver and coral pieces worn by Amazigh women', 'Big fibula pins hold traditional robes', 'Hand-shaped khamsa wards off the evil eye'],
+      fr: ['Parures d’argent et de corail des femmes amazighes', 'Les grandes fibules retiennent les vêtements', 'La khamsa en forme de main éloigne le mauvais œil'],
+      ma: ['حلي من الفضة والمرجان كتلبسهم النساء الأمازيغيات', 'الخلالات الكبار كيشدوا الجلابة', 'الخميسة كتحمي من العين'],
+    },
+  },
+  {
+    id: 'argan-oil-gold',
+    category: 'objects',
+    artKey: 'arganoil',
+    image: '/cards/photos/argan-oil.jpg',
+    palette: ['#CA8A04', '#0D9488', '#FEFCE8'],
+    names: {
+      en: 'Argan Oil (“Liquid Gold”)',
+      fr: 'Huile d’argan (« l’or liquide »)',
+      ma: 'زيت أركان (Zit Argan)',
+    },
+    aliases: ['argan', 'argan oil', 'liquid gold', 'زيت أركان', 'أركان'],
+    traits: { living: false, human: false, edible: true, natural: true, liquid: true, household: true },
+    clues: {
+      en: ['Presses from a tree that only grows in Morocco', 'Goats climb the trees to eat its fruit', 'Used in cooking and in hair and skin care'],
+      fr: ['Extraite d’un arbre qui ne pousse qu’au Maroc', 'Les chèvres grimpent y manger les fruits', 'Sert en cuisine et en cosmétique'],
+      ma: ['كتستخرج من شجرة كتنبت غير فالمغرب', 'المعيز كيطلعو ياكلو الفاكية ديالها', 'كتستعمل فالماكلة وفالشعر والجلد'],
+    },
+  },
+  {
+    id: 'ramadan-lanterns',
+    category: 'objects',
+    artKey: 'ramadan',
+    image: '/cards/photos/ramadan-lantern.jpg',
+    palette: ['#B45309', '#7C3AED', '#FFFBEB'],
+    names: {
+      en: 'Ramadan Nights Lanterns',
+      fr: 'Lanternes des nuits de Ramadan',
+      ma: 'قناديل ليالي رمضان',
+    },
+    aliases: ['ramadan lanterns', 'ramadan fanous', 'قناديل ليالي رمضان', 'قنديل رمضان'],
+    traits: { living: false, human: false, edible: false, household: true, metal: true, light: true },
+    clues: {
+      en: ['Rows of them light up souks during Ramadan', 'Punched metal and coloured glass', 'Hung from ceilings and balconies at night'],
+      fr: ['Des rangées illuminent les souks pendant Ramadan', 'Métal ajouré et verre coloré', 'Suspendues aux plafonds et balcons la nuit'],
+      ma: ['صفوف منهم كيضويو الأسواق فرمضان', 'معدن مثقوب وزجاج ملون', 'كيتعلقو فالسقفان والبلكونات بالليل'],
     },
   },
 ];
@@ -1265,7 +1686,7 @@ export function checkCardGuess(card, rawGuess) {
   const hits = [];
   for (const gw of guessWords) {
     const id = uniqueWordIndex.get(gw);
-    if (id) hits.push([id, 0]);
+    if (id) hits.push([id, 0, gw.length]);
   }
 
   // 3) Small typo allowance (1 edit) against unique words of a similar length
@@ -1276,15 +1697,21 @@ export function checkCardGuess(card, rawGuess) {
       const id = uniqueWordIndex.get(word);
       if (!id) continue;
       const d = levenshtein(gw, word);
-      if (d <= 1) hits.push([id, d]);
+      if (d <= 1) hits.push([id, d, word.length]);
     }
   }
 
   if (hits.length) {
-    hits.sort((a, b) => a[1] - b[1]);
-    const [bestId] = hits[0];
+    // Prefer the closest spelling, then the more specific (longer) word, so a
+    // guess like "hakimy" resolves to "hakimi" rather than the shorter "hakim".
+    hits.sort((a, b) => a[1] - b[1] || b[2] - a[2]);
+    const best = hits[0];
+    const tied = hits.filter((h) => h[1] === best[1] && h[2] === best[2]);
+    const bestIds = [...new Set(tied.map((h) => h[0]))];
+    // Still ambiguous across equal candidates -> never count it as correct.
+    if (bestIds.length > 1) return { exact: false, close: false };
     // A hit on a different card means this guess is simply wrong.
-    return bestId === card.id ? { exact: true, close: false } : { exact: false, close: false };
+    return bestIds[0] === card.id ? { exact: true, close: false } : { exact: false, close: false };
   }
 
   // 4) Loose "so close" feedback, never for single words that could belong to many cards
