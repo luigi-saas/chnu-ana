@@ -329,3 +329,35 @@ test('Firebase publishing never writes another player\'s forehead card', async (
   assert.equal(JSON.stringify(views.guest).includes(guestCardId), false, 'guest payload must not leak own card id');
   engine.destroy();
 });
+
+test('Fullscreen mode is wired up with an iOS-safe fallback', async () => {
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+
+  const hook = read('../src/hooks/useFullscreen.js');
+  // Standard API + Safari prefix + a CSS fallback for browsers without element
+  // fullscreen (iPhone Safari).
+  assert.match(hook, /requestFullscreen/);
+  assert.match(hook, /webkitRequestFullscreen/);
+  assert.match(hook, /chnu-focus-mode/);
+  assert.match(hook, /fullscreenchange/);
+
+  const header = read('../src/components/Header.jsx');
+  assert.match(header, /onToggleFullscreen/);
+  assert.match(header, /aria-pressed/);
+
+  const css = read('../src/index.css');
+  assert.match(css, /html\.chnu-focus-mode/);
+  assert.match(css, /safe-area-inset/);
+
+  const app = read('../src/App.jsx');
+  assert.match(app, /useFullscreen/);
+  assert.match(app, /isFullscreen=\{isFullscreen\}/);
+
+  // Labels must exist in all three languages.
+  const { t } = await import('../src/shared/i18n.js');
+  for (const lang of ['en', 'fr', 'ma']) {
+    assert.ok(t(lang, 'enterFullscreen'), `${lang} missing enterFullscreen`);
+    assert.ok(t(lang, 'exitFullscreen'), `${lang} missing exitFullscreen`);
+  }
+});

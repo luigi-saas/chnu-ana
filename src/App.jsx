@@ -8,6 +8,7 @@ import HomeScreen from './components/HomeScreen.jsx';
 import LobbyScreen from './components/LobbyScreen.jsx';
 import GameScreen from './components/GameScreen.jsx';
 import DeckModal from './components/DeckModal.jsx';
+import { useFullscreen } from './hooks/useFullscreen.js';
 
 function getOrCreatePlayerToken() {
   try {
@@ -45,6 +46,8 @@ export default function App() {
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [showHelper, setShowHelper] = useState(false);
   const [crossedIds, setCrossedIds] = useState(new Set());
+
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
 
   const bridgeRef = useRef(null);
   const [connection, setConnection] = useState(CONNECTION.CONNECTING);
@@ -86,6 +89,26 @@ export default function App() {
     localStorage.setItem('chnu_sound', soundEnabled ? 'on' : 'off');
     localStorage.setItem('chnu_music', musicEnabled ? 'on' : 'off');
   }, [soundEnabled, musicEnabled]);
+
+  // Keyboard shortcut: press "f" to toggle fullscreen (ignored while typing).
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== 'f' && e.key !== 'F') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target;
+      const typing =
+        el instanceof HTMLElement &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable);
+      if (typing) return;
+      e.preventDefault();
+      toggleFullscreen();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleFullscreen]);
 
   const showToast = (msg, variant = 'info') => {
     setToast({ msg, variant });
@@ -336,6 +359,8 @@ export default function App() {
         onLeaveRoom={handleLeaveRoom}
         onToggleDeckBrowser={() => setShowEncyclopedia((v) => !v)}
         showingDeckBrowser={showEncyclopedia}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
       />
 
       {/* Toast Notification */}
