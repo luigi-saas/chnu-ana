@@ -38,6 +38,8 @@ Detection order: **Socket.IO server → Firebase → Solo**. Each mode runs the 
 Configure it with **Vercel environment variables** — `VITE_FIREBASE_DATABASE_URL` is the switch — then **redeploy**.
 Locally, copy `.env.example` to `.env`.
 
+**Where is `VITE_FIREBASE_API_KEY`?** Firebase console → ⚙️ **Project settings** → **General** → scroll to *Your apps* → your Web app → **Config** → the `apiKey` field (`AIza…`). The `VITE_` prefix is added by you; it just tells Vite to expose the value to the browser. Full walkthrough: [FIREBASE_SETUP.md](./FIREBASE_SETUP.md#-where-exactly-do-i-find-vite_firebase_api_key).
+
 > Vercel cannot run Socket.IO at all (no long-lived Node process). Firebase Realtime Database fills that gap; without it the game still plays perfectly against bots.
 
 ## 🚀 Getting Started
