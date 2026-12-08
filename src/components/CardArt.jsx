@@ -919,11 +919,26 @@ export default function CardArt({ card, hidden = false, lang = 'en', compact = f
       {/* Artwork area */}
       <div className="relative flex-1 w-full overflow-hidden">
         {card.image ? (
-          <img
-            src={card.image}
-            alt={displayName}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
+          <>
+            <img
+              src={card.image}
+              alt={displayName}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            {/* Moroccan arch vignette so photos sit inside the card language */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                boxShadow: `inset 0 0 0 3px ${categoryMeta.accent || '#F59E0B'}55, inset 0 -34px 34px -18px rgba(2,6,23,0.75)`,
+              }}
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 opacity-30 mix-blend-soft-light"
+              style={{ background: `linear-gradient(to top, ${c1}, transparent)` }}
+            />
+          </>
         ) : (
           <svg
             viewBox="0 0 200 220"

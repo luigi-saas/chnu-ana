@@ -7,7 +7,7 @@ import CardArt from './CardArt.jsx';
 export default function DeckModal({
   lang,
   mode = 'encyclopedia', // 'encyclopedia' | 'helper'
-  activeCategories = ['animals', 'food', 'celebrities', 'objects'],
+  activeCategories = ['animals', 'food', 'celebrities', 'objects', 'landmarks'],
   crossedIds = new Set(),
   onToggleCross,
   onResetCross,

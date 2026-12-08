@@ -85,7 +85,7 @@ export class GameManager {
       status: 'lobby',
       hostToken: playerToken,
       settings: {
-        categories: ['animals', 'food', 'celebrities', 'objects'],
+        categories: ['animals', 'food', 'celebrities', 'objects', 'landmarks'],
         totalRounds: 3,
         turnSeconds: 45,
         isPublic: !quickPlay,
@@ -338,7 +338,7 @@ export class GameManager {
   pickCardForRoom(room) {
     const activeCats = room.settings.categories.length
       ? room.settings.categories
-      : ['animals', 'food', 'celebrities', 'objects'];
+      : ['animals', 'food', 'celebrities', 'objects', 'landmarks'];
     let pool = CARDS.filter((c) => activeCats.includes(c.category) && !room.usedCardIds.has(c.id));
     if (pool.length === 0) {
       room.usedCardIds.clear();
