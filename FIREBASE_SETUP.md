@@ -127,3 +127,68 @@ Majlis engine (authoritative)                   reads /rooms/{CODE}/views/{me}
 | Public rooms list is empty | Room must be toggled **Public** in the lobby, and still be in the lobby |
 | `PERMISSION_DENIED` in console | Rules were not saved in step 3 — the game shows a toast explaining this |
 | Works locally, not on Vercel | `VITE_*` vars were only added to *Development*, not *Production* |
+
+---
+
+## 🔑 Where exactly do I find `VITE_FIREBASE_API_KEY`?
+
+The value is the **`apiKey`** field of your Firebase **Web App config**. The `VITE_`
+prefix is something *you* add — it is not part of the key itself.
+
+### Step by step (with the exact screen)
+
+1. Go to **<https://console.firebase.google.com>** and open your project.
+2. Click the **⚙️ gear** (top-left, next to *Project Overview*) → **Project settings**.
+3. Stay on the **General** tab and scroll to the bottom: **Your apps**.
+4. If you see no app yet, click the **`</>`** (Web) icon, give it a nickname
+   (e.g. `chnu-ana-web`), and click **Register app**. Skip the SDK snippet.
+5. Under *SDK setup and configuration* choose **Config** (not "npm" —
+   either shows the same object). You will see:
+
+```js
+const firebaseConfig = {
+  apiKey: "AIzaSyB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV",          // ← VITE_FIREBASE_API_KEY
+  authDomain: "chnu-ana.firebaseapp.com",                    // ← VITE_FIREBASE_AUTH_DOMAIN
+  databaseURL: "https://chnu-ana-default-rtdb.europe-west1.firebasedatabase.app", // ← VITE_FIREBASE_DATABASE_URL
+  projectId: "chnu-ana",                                     // ← VITE_FIREBASE_PROJECT_ID
+  storageBucket: "chnu-ana.appspot.com",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef1234567890",
+};
+```
+
+6. Copy the **`apiKey`** string (starts with `AIza…`, ~39 characters) and in
+   Vercel add an environment variable named exactly **`VITE_FIREBASE_API_KEY`**
+   with that string as the value.
+
+> The `VITE_` prefix tells Vite "expose this to the browser". Without it the
+> variable is ignored and the game stays in Solo Majlis mode.
+
+### ⚠️ Is the API key a secret?
+
+**No.** A Firebase Web API key is a *project identifier*, not a password — it is
+designed to be shipped in browser code and is visible in every Firebase web app.
+Real protection comes from **Firebase Security Rules** and, if you want it,
+**App Check** / domain restrictions in Google Cloud console.
+
+So it is safe in `Vercel env vars`, and it is equally safe in a public repo.
+Never commit *service-account JSON keys* or a **database secret** instead.
+
+### Which variable actually turns multiplayer on?
+
+| Variable | Needed for rooms? |
+| --- | --- |
+| `VITE_FIREBASE_DATABASE_URL` | ✅ **Yes — this is the switch.** Without it the game runs Solo Majlis |
+| `VITE_FIREBASE_API_KEY` | ⚠️ In practice yes — the SDK needs it to talk to the database |
+| `VITE_FIREBASE_PROJECT_ID` | Recommended (shows in logs, used by the SDK) |
+
+### Fastest path if you don't want to copy 7 values
+
+Set a single variable with the whole object:
+
+```
+VITE_FIREBASE_CONFIG={"apiKey":"AIza…","authDomain":"…","databaseURL":"https://…","projectId":"…"}
+```
+
+Then **redeploy**. The home screen badge changes from *Offline Majlis* to
+**🌍 Shared Majlis** once `databaseURL` is present in the build.
