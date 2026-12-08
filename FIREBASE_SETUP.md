@@ -47,26 +47,42 @@ Until you add the keys below, the game still plays perfectly in **Solo Majlis**
 2. Click the **`</>`** (Web) icon → give it a nickname → **Register app**.
 3. Copy the `firebaseConfig` object shown.
 
-## 5. Paste it into the game
+## 5. Add the values to Vercel (recommended)
 
-Open **`src/lib/firebaseConfig.js`** and fill in the values:
+**Vercel → your project → Settings → Environment Variables** — add these for
+*Production*, *Preview* and *Development*:
 
-```js
-export const firebaseConfig = {
-  apiKey: 'AIza…',
-  authDomain: 'chnu-ana.firebaseapp.com',
-  databaseURL: 'https://chnu-ana-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'chnu-ana',
-  storageBucket: 'chnu-ana.appspot.com',
-  messagingSenderId: '1234567890',
-  appId: '1:1234567890:web:abcdef',
-};
+| Name | Value (from `firebaseConfig`) |
+| --- | --- |
+| `VITE_FIREBASE_API_KEY` | `apiKey` |
+| `VITE_FIREBASE_DATABASE_URL` | `databaseURL` ← **this is the on/off switch** |
+| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` (optional) |
+| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` (optional) |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` (optional) |
+| `VITE_FIREBASE_APP_ID` | `appId` (optional) |
+
+Shortcut — you can instead set a single variable and paste the whole object:
+
+```
+VITE_FIREBASE_CONFIG = {"apiKey":"AIza…","databaseURL":"https://…","projectId":"chnu-ana"}
 ```
 
-> `databaseURL` is the important one — it is what switches the game into
-> multiplayer mode. If it is empty, the game runs in Solo Majlis.
+> ⚠️ **Vite bakes env vars in at build time.** After adding or changing any
+> `VITE_*` variable you **must redeploy** (Deployments → ⋯ → Redeploy).
+> Changing a variable alone does nothing to an existing deployment.
 
-## 6. Deploy
+### Local development
+
+```bash
+cp .env.example .env     # then fill in the values
+npm run dev
+```
+
+`.env` is git-ignored, so keys never enter the repo. `.env.example` is the
+committed template.
+
+## 6. Redeploy & verify
 
 Commit and push. On Vercel the new build will:
 
@@ -104,7 +120,10 @@ Majlis engine (authoritative)                   reads /rooms/{CODE}/views/{me}
 
 | Symptom | Fix |
 | --- | --- |
-| Still says “Offline Majlis” | `databaseURL` missing/typo in `firebaseConfig.js`, or the build was not redeployed |
+| Still says “Offline Majlis” | `VITE_FIREBASE_DATABASE_URL` is missing/typo'd, or you did not **redeploy** after adding it |
+| Variable added but nothing changed | Vite inlines env vars at build time — a new deployment is required |
+| Only some values applied | Names must start with `VITE_` exactly (uppercase) |
 | “No room with that code” | Host's tab must stay open — the host is the server. Check the code's letters |
 | Public rooms list is empty | Room must be toggled **Public** in the lobby, and still be in the lobby |
-| `PERMISSION_DENIED` in console | Rules were not saved in step 3 |
+| `PERMISSION_DENIED` in console | Rules were not saved in step 3 — the game shows a toast explaining this |
+| Works locally, not on Vercel | `VITE_*` vars were only added to *Development*, not *Production* |
