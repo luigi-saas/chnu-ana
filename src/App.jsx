@@ -214,6 +214,21 @@ export default function App() {
         } else if (event === 'offline_join_blocked') {
           sounds.playWrong();
           showToast(t(lang, 'offlineJoinBlocked'), 'warning');
+        } else if (event === 'join_error') {
+          sounds.playWrong();
+          const map = {
+            not_found: 'joinErrorNotFound',
+            in_progress: 'joinErrorInProgress',
+            full: 'joinErrorFull',
+          };
+          showToast(t(lang, map[payload?.code] || 'joinErrorNotFound'), 'error');
+        } else if (event === 'room_closed') {
+          sounds.playRoundEnd();
+          showToast(t(lang, 'roomClosed'), 'warning');
+          setRoom(null);
+        } else if (event === 'guest_joined') {
+          sounds.playJoin();
+          showToast(t(lang, 'guestJoined'));
         } else if (event === 'error_toast') {
           sounds.playWrong();
           showToast(payload?.message || 'Something went wrong', 'error');
@@ -351,7 +366,8 @@ export default function App() {
             lang={lang}
             room={room}
             myToken={playerToken}
-            isOffline={connection !== CONNECTION.ONLINE}
+            isOffline={connection === CONNECTION.OFFLINE}
+            isShared={connection === CONNECTION.FIREBASE || connection === CONNECTION.ONLINE}
             onAddBot={() => {
               sounds.playJoin();
               bridgeRef.current?.addBot();

@@ -225,3 +225,99 @@ test('Offline Majlis (static hosting fallback) plays a full round vs bots', asyn
   game.leaveRoom();
   game.destroy();
 });
+
+test('Host-authoritative multiplayer: guest joins, acts, and cannot steal the host action', async () => {
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { serializeRoom } = await import('../src/shared/gameCore.js');
+  const { getCardById: getCard } = await import('../src/shared/cards.js');
+
+  // ---- HOST publishes every state change (this is what Firebase stores) ----
+  const published = [];
+  const host = new OfflineMajlis({
+    onState: () => {},
+    viewerToken: 'host',
+    publish: (room) => published.push(room),
+  });
+  host.hostToken = 'host';
+  host.createRoom({ playerToken: 'host', name: 'Kenza', avatar: 'star' });
+  host.updateSettings({ isPublic: true, categories: ['food', 'animals'], totalRounds: 2 });
+
+  // Public room is discoverable while in the lobby
+  const lobbyRoom = published.at(-1);
+  assert.equal(lobbyRoom.settings.isPublic, true, 'room can be published as public');
+  assert.equal(lobbyRoom.status, 'lobby');
+
+  // ---- GUEST joins through the host engine (Firebase seat write) ----
+  host.addHumanPlayer({ token: 'guest', name: 'Youssef', avatar: 'lion' });
+  assert.equal(host.room.players.length, 2);
+  assert.equal(host.room.players.find((p) => p.token === 'guest').isBot, false);
+
+  host.addBot();
+  host.startRound({ resetMatch: true });
+  assert.equal(host.room.status, 'playing');
+
+  // Each viewer only gets their own category, never their own card
+  const forHost = serializeRoom(host.room, 'host', getCard);
+  const forGuest = serializeRoom(host.room, 'guest', getCard);
+  assert.equal(forHost.players.find((p) => p.token === 'host').card, null);
+  assert.equal(forGuest.players.find((p) => p.token === 'guest').card, null);
+  assert.ok(forHost.players.find((p) => p.token === 'guest').card?.id, 'host sees guest card');
+  assert.ok(forGuest.players.find((p) => p.token === 'host').card?.id, 'guest sees host card');
+
+  // ---- Guest actions are applied as the guest ----
+  const guestCardId = host.room.players.find((p) => p.token === 'guest').cardId;
+  host.askQuestion('guest', 'Am I Moroccan food?');
+  assert.equal(host.room.activeQuestion.askerToken, 'guest');
+  host.revealClue('guest');
+  assert.equal(host.room.players.find((p) => p.token === 'guest').cluesRevealed, 1);
+
+  await new Promise((r) => setTimeout(r, 2600)); // bots answer
+
+  host.makeGuess(getCard(guestCardId).names.en, 'guest');
+  const guestAfter = host.room.players.find((p) => p.token === 'guest');
+  assert.equal(guestAfter.guessed, true, 'guest guess accepted by host engine');
+  assert.ok(guestAfter.score > 0);
+
+  // ---- Guest cannot start the game on the host's behalf ----
+  host.endRound();
+  const beforeRound = host.room.currentRound;
+  host.startRound({ resetMatch: false, requestedToken: 'guest' });
+  assert.equal(host.room.currentRound, beforeRound, 'only the host may start a round');
+
+  // ---- Host leaving the table removes the guest seat cleanly ----
+  host.removeHumanPlayer('guest');
+  assert.equal(host.room.players.some((p) => p.token === 'guest'), false);
+
+  host.destroy();
+});
+
+test('Firebase publishing never writes another player\'s forehead card', async () => {
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { serializeRoom } = await import('../src/shared/gameCore.js');
+  const { getCardById } = await import('../src/shared/cards.js');
+
+  const published = [];
+  const engine = new OfflineMajlis({ onState: () => {}, viewerToken: 'host', publish: (r) => published.push(r) });
+  engine.createRoom({ playerToken: 'host', name: 'Host', avatar: 'star' });
+  engine.addHumanPlayer({ token: 'guest', name: 'Guest', avatar: 'lion' });
+  engine.addBot();
+  engine.startRound({ resetMatch: true });
+
+  // Mirror what firebaseRealtime.hostRoom writes: one view per human token.
+  const room = published.at(-1);
+  const views = {};
+  room.players.filter((p) => !p.isBot).forEach((p) => {
+    views[p.token] = serializeRoom(room, p.token, getCardById);
+  });
+
+  assert.ok(views.host && views.guest);
+  assert.equal(views.host.players.find((p) => p.token === 'host').card, null, 'host view hides host card');
+  assert.equal(views.guest.players.find((p) => p.token === 'guest').card, null, 'guest view hides guest card');
+  assert.ok(views.host.players.find((p) => p.token === 'guest').card?.id, 'host may see guest card');
+  assert.ok(views.guest.players.find((p) => p.token === 'host').card?.id, 'guest may see host card');
+
+  // The guest's own JSON contains no trace of their card id
+  const guestCardId = room.players.find((p) => p.token === 'guest').cardId;
+  assert.equal(JSON.stringify(views.guest).includes(guestCardId), false, 'guest payload must not leak own card id');
+  engine.destroy();
+});
