@@ -1,0 +1,548 @@
+// ============================================================================
+// Offline "Solo Majlis" engine
+// ----------------------------------------------------------------------------
+// Runs the exact same rules as the multiplayer server, but entirely in the
+// browser. This keeps Chnu Ana? fully playable when the page is served as a
+// static bundle (Vercel, Netlify, GitHub Pages…) where no long-lived
+// Socket.IO server exists. Rooms, bots, questions, votes, clues, guesses and
+// round scoring all behave the same as online play.
+// ============================================================================
+
+import { CARDS, checkCardGuess, getCardById } from '../shared/cards.js';
+import {
+  BOT_PROFILES,
+  evaluateBotVote,
+  makeFeedItem,
+  randomRoomCode,
+  serializeRoom,
+  shuffle,
+} from '../shared/gameCore.js';
+
+const ALL_CATEGORIES = ['animals', 'food', 'celebrities', 'objects'];
+const REVEAL_VOTE_DELAY = 1200;
+
+function newPlayer({ token, name, avatar, isBot = false }) {
+  return {
+    token,
+    name,
+    avatar,
+    isBot,
+    connected: true,
+    score: 0,
+    roundScore: 0,
+    cardId: null,
+    guessed: false,
+    guessRank: null,
+    cluesRevealed: 0,
+    botAskStep: 0,
+    botNextActionAt: null,
+  };
+}
+
+export class OfflineMajlis {
+  constructor({ onState, viewerToken = null }) {
+    this.onState = onState;
+    this.viewerToken = viewerToken;
+    this.room = null;
+    this.timers = new Set();
+    this.tickTimer = null;
+    this.destroyed = false;
+  }
+
+  // ------------------------------------------------------------- lifecycle
+
+  destroy() {
+    this.destroyed = true;
+    this.timers.forEach((t) => clearTimeout(t));
+    this.timers.clear();
+    if (this.tickTimer) clearInterval(this.tickTimer);
+    this.tickTimer = null;
+  }
+
+  _later(fn, ms) {
+    if (this.destroyed) return;
+    const id = setTimeout(() => {
+      this.timers.delete(id);
+      if (!this.destroyed) fn();
+    }, ms);
+    this.timers.add(id);
+  }
+
+  _emit(extra = {}) {
+    if (!this.room || this.destroyed) return;
+    const state = serializeRoom(this.room, this.viewerToken || this.room.hostToken, getCardById);
+    this.onState({ ...state, ...extra });
+  }
+
+  _feed(item) {
+    this.room.feed.push(makeFeedItem(item));
+    if (this.room.feed.length > 80) this.room.feed = this.room.feed.slice(-60);
+  }
+
+  _pickCard() {
+    const room = this.room;
+    const cats = room.settings.categories.length ? room.settings.categories : ALL_CATEGORIES;
+    let pool = CARDS.filter((c) => cats.includes(c.category) && !room.usedCardIds.has(c.id));
+    if (!pool.length) {
+      room.usedCardIds.clear();
+      pool = CARDS.filter((c) => cats.includes(c.category));
+    }
+    const chosen = shuffle(pool)[0] || CARDS[0];
+    room.usedCardIds.add(chosen.id);
+    return chosen.id;
+  }
+
+  // ------------------------------------------------------------- room setup
+
+  createRoom({ playerToken, name, avatar, quickPlay = false, botCount = 0 }) {
+    this.destroyTimersOnly();
+    const code = randomRoomCode();
+    this.room = {
+      code,
+      status: 'lobby',
+      hostToken: playerToken,
+      offline: true,
+      settings: {
+        categories: [...ALL_CATEGORIES],
+        totalRounds: 3,
+        turnSeconds: 45,
+        isPublic: false,
+      },
+      currentRound: 0,
+      currentTurnIndex: 0,
+      turnEndsAt: null,
+      activeQuestion: null,
+      guessCounter: 0,
+      usedCardIds: new Set(),
+      players: [newPlayer({ token: playerToken, name: name || 'Moul Atay', avatar: avatar || 'tarbouche' })],
+      feed: [],
+    };
+
+    this._feed({
+      type: 'system',
+      text: {
+        en: `✨ Offline Majlis ${code} ready! Add bots and start playing.`,
+        fr: `✨ Majlis hors-ligne ${code} prêt ! Ajoutez des bots et lancez la partie.`,
+        ma: `✨ صالون ${code} جاهز! زيد بوتات وابدا اللعب.`,
+      },
+    });
+
+    for (let i = 0; i < botCount; i++) this._addBot({ silent: true });
+    this._emit();
+
+    if (quickPlay) {
+      if (!this.room.players.some((p) => p.isBot)) {
+        this._addBot({ silent: true });
+        this._addBot({ silent: true });
+      }
+      this.startRound({ resetMatch: true });
+    }
+    return this.room;
+  }
+
+  _addBot({ silent = false } = {}) {
+    const room = this.room;
+    if (!room || room.players.length >= 8) return;
+    const taken = new Set(room.players.map((p) => p.name));
+    const profile =
+      BOT_PROFILES.find((b) => !taken.has(b.name)) || {
+        name: `Bot ${room.players.length + 1}`,
+        avatar: 'camel',
+      };
+    room.players.push(
+      newPlayer({
+        token: `bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: profile.name,
+        avatar: profile.avatar,
+        isBot: true,
+      })
+    );
+    if (!silent) {
+      this._feed({
+        type: 'join',
+        text: {
+          en: `🤖 ${profile.name} pulled up a cushion in the Majlis!`,
+          fr: `🤖 ${profile.name} s’installe dans le Majlis !`,
+          ma: `🤖 ${profile.name} جا وقعد فالجلسة!`,
+        },
+      });
+      this._emit();
+    }
+  }
+
+  addBot() {
+    this._addBot();
+  }
+
+  removeBot(botToken) {
+    const room = this.room;
+    if (!room) return;
+    const idx = room.players.findIndex((p) => p.token === botToken && p.isBot);
+    if (idx !== -1) {
+      room.players.splice(idx, 1);
+      if (room.currentTurnIndex >= room.players.length) room.currentTurnIndex = 0;
+      this._emit();
+    }
+  }
+
+  updateSettings(patch = {}) {
+    const room = this.room;
+    if (!room || room.status !== 'lobby') return;
+    const s = room.settings;
+    if (Array.isArray(patch.categories) && patch.categories.length) s.categories = patch.categories;
+    if ([2, 3, 5].includes(patch.totalRounds)) s.totalRounds = patch.totalRounds;
+    if ([30, 45, 60].includes(patch.turnSeconds)) s.turnSeconds = patch.turnSeconds;
+    this._emit();
+  }
+
+  // ------------------------------------------------------------- round flow
+
+  destroyTimersOnly() {
+    this.timers.forEach((t) => clearTimeout(t));
+    this.timers.clear();
+    if (this.tickTimer) clearInterval(this.tickTimer);
+    this.tickTimer = null;
+  }
+
+  startRound({ resetMatch = false } = {}) {
+    const room = this.room;
+    if (!room || room.players.length < 2) return;
+
+    if (resetMatch) {
+      room.currentRound = 1;
+      room.usedCardIds.clear();
+      room.players.forEach((p) => {
+        p.score = 0;
+      });
+    } else {
+      room.currentRound += 1;
+    }
+
+    room.status = 'playing';
+    room.activeQuestion = null;
+    room.guessCounter = 0;
+    room.players.forEach((p) => {
+      p.cardId = this._pickCard();
+      p.guessed = false;
+      p.guessRank = null;
+      p.roundScore = 0;
+      p.cluesRevealed = 0;
+      p.botAskStep = 0;
+      p.botNextActionAt = null;
+    });
+
+    room.currentTurnIndex = (room.currentRound - 1) % room.players.length;
+    this._scheduleTurn();
+
+    this._feed({
+      type: 'round_start',
+      text: {
+        en: `🥁 Round ${room.currentRound}/${room.settings.totalRounds} started! Look at everyone’s forehead cards!`,
+        fr: `🥁 Manche ${room.currentRound}/${room.settings.totalRounds} lancée ! Regardez les cartes des autres !`,
+        ma: `🥁 بدات الجولة ${room.currentRound}/${room.settings.totalRounds}! شوفو الكارطات لي فوق ريوس صحابكم!`,
+      },
+    });
+
+    this._startTicker();
+    this._emit();
+
+    const current = room.players[room.currentTurnIndex];
+    if (current?.isBot) this._scheduleBot(current, 1800);
+  }
+
+  _startTicker() {
+    if (this.tickTimer) return;
+    this.tickTimer = setInterval(() => {
+      const room = this.room;
+      if (!room || room.status !== 'playing') return;
+      if (room.turnEndsAt && Date.now() >= room.turnEndsAt) {
+        this.advanceTurn();
+      }
+    }, 1000);
+  }
+
+  _scheduleTurn() {
+    const room = this.room;
+    room.turnEndsAt = Date.now() + room.settings.turnSeconds * 1000;
+    this._emit();
+  }
+
+  _scheduleBot(bot, delay = 2200) {
+    this._later(() => this._runBot(bot), delay);
+  }
+
+  advanceTurn() {
+    const room = this.room;
+    if (!room || room.status !== 'playing') return;
+
+    const unguessed = room.players.filter((p) => !p.guessed);
+    const unguessedHumans = unguessed.filter((p) => !p.isBot);
+    if (unguessed.length === 0 || unguessedHumans.length === 0) {
+      this.endRound();
+      return;
+    }
+
+    for (let step = 1; step <= room.players.length; step++) {
+      const nextIdx = (room.currentTurnIndex + step) % room.players.length;
+      const candidate = room.players[nextIdx];
+      if (!candidate.guessed) {
+        room.currentTurnIndex = nextIdx;
+        room.activeQuestion = null;
+        this._scheduleTurn();
+        this._emit();
+        if (candidate.isBot) this._scheduleBot(candidate, 2200);
+        return;
+      }
+    }
+
+    this.endRound();
+  }
+
+  passTurn() {
+    const room = this.room;
+    if (!room || room.status !== 'playing') return;
+    const active = room.players[room.currentTurnIndex];
+    if (active && active.token === (this.viewerToken || room.hostToken)) this.advanceTurn();
+  }
+
+  _runBot(bot) {
+    const room = this.room;
+    if (!room || room.status !== 'playing' || this.destroyed) return;
+    if (room.players[room.currentTurnIndex]?.token !== bot.token) return;
+
+    const card = getCardById(bot.cardId);
+    if (!card) {
+      this.advanceTurn();
+      return;
+    }
+    if (!bot.cluesRevealed) {
+      // Bots peek at one clue, just like a thoughtful human would.
+      bot.cluesRevealed = 1;
+      this._emit();
+    }
+
+    if (!room.activeQuestion) {
+      const bank = [
+        'Am I Moroccan food or something edible? 🍲',
+        'Am I a famous Moroccan celebrity or athlete? ⭐',
+        'Am I something you keep in the house? 🏠',
+      ];
+      const question = bank[bot.botAskStep % bank.length];
+      bot.botAskStep += 1;
+      this.askQuestion(bot.token, question);
+
+      this._later(() => {
+        if (this.room?.status !== 'playing') return;
+        // Bot finishes its turn once its question has been answered.
+        if (this.room.currentTurnIndex === this.room.players.findIndex((p) => p.token === bot.token)) {
+          this.advanceTurn();
+        }
+      }, 4200);
+      return;
+    }
+
+    this.advanceTurn();
+  }
+
+  // ------------------------------------------------------------- questions
+
+  askQuestion(playerToken, rawText) {
+    const room = this.room;
+    if (!room || room.status !== 'playing') return;
+    const player = room.players.find((p) => p.token === playerToken);
+    if (!player || player.guessed) return;
+
+    const text = (rawText || '').trim().slice(0, 140);
+    if (!text) return;
+
+    const question = {
+      id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      askerToken: player.token,
+      askerName: player.name,
+      askerAvatar: player.avatar,
+      text,
+      votes: {},
+    };
+    room.activeQuestion = question;
+
+    this._feed({
+      type: 'question',
+      questionId: question.id,
+      playerToken: player.token,
+      playerName: player.name,
+      playerAvatar: player.avatar,
+      text,
+      votes: question.votes,
+    });
+
+    if (room.turnEndsAt && room.turnEndsAt - Date.now() < 15000) {
+      room.turnEndsAt = Date.now() + 16000;
+    }
+
+    // Bots answer with human-ish staggered timing, using their own card traits.
+    const targetCard = getCardById(player.cardId);
+    room.players
+      .filter((p) => p.isBot)
+      .forEach((bot, idx) => {
+        this._later(() => {
+          if (this.room?.activeQuestion?.id !== question.id) return;
+          this.voteQuestion(bot.token, question.id, evaluateBotVote(targetCard, text));
+        }, REVEAL_VOTE_DELAY + idx * 620);
+      });
+
+    this._emit();
+  }
+
+  voteQuestion(voterToken, questionId, vote) {
+    const room = this.room;
+    if (!room || !['yes', 'no', 'maybe', 'close'].includes(vote)) return;
+    const voter = room.players.find((p) => p.token === voterToken);
+    if (!voter) return;
+    if (!room.activeQuestion || room.activeQuestion.id !== questionId) return;
+    if (room.activeQuestion.askerToken === voterToken) return;
+
+    room.activeQuestion.votes[voterToken] = { vote, voterName: voter.name };
+    const feedItem = room.feed.find((f) => f.questionId === questionId);
+    if (feedItem) {
+      feedItem.votes = { ...(feedItem.votes || {}), [voterToken]: { vote, voterName: voter.name } };
+    }
+    this._emit();
+  }
+
+  revealClue() {
+    const room = this.room;
+    if (!room || room.status !== 'playing') return;
+    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    if (!me || me.guessed) return;
+    const card = getCardById(me.cardId);
+    if (card && me.cluesRevealed < card.clues.en.length) {
+      me.cluesRevealed += 1;
+      this._emit();
+    }
+  }
+
+  // ------------------------------------------------------------- guessing
+
+  makeGuess(rawGuess) {
+    const room = this.room;
+    if (!room || room.status !== 'playing') return;
+    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    if (!me || me.guessed) return;
+
+    const guessText = (rawGuess || '').trim().slice(0, 80);
+    if (!guessText) return;
+
+    const card = getCardById(me.cardId);
+    const result = checkCardGuess(card, guessText);
+
+    if (result.exact) {
+      room.guessCounter = (room.guessCounter || 0) + 1;
+      me.guessed = true;
+      me.guessRank = room.guessCounter;
+      const rankBonus = Math.max(55, 135 - room.guessCounter * 20);
+      const earned = Math.max(35, rankBonus - me.cluesRevealed * 15);
+      me.roundScore = earned;
+      me.score += earned;
+
+      this._feed({
+        type: 'correct_guess',
+        playerToken: me.token,
+        playerName: me.name,
+        playerAvatar: me.avatar,
+        card,
+        earned,
+      });
+      this._emit({ celebrate: { card, earned } });
+
+      // Let the confetti land, then keep the majlis moving.
+      this._later(() => {
+        if (this.room?.status !== 'playing') return;
+        if (this.room.players[this.room.currentTurnIndex]?.token === me.token) this.advanceTurn();
+        else if (this.room.players.every((p) => p.guessed || p.isBot)) this.endRound();
+      }, 900);
+      return;
+    }
+
+    if (result.close) {
+      this._feed({
+        type: 'close_guess',
+        playerToken: me.token,
+        playerName: me.name,
+        playerAvatar: me.avatar,
+        guess: guessText,
+      });
+      this._emit({ closeGuess: { guess: guessText } });
+      return;
+    }
+
+    this._feed({
+      type: 'wrong_guess',
+      playerToken: me.token,
+      playerName: me.name,
+      playerAvatar: me.avatar,
+      guess: guessText,
+    });
+    this._emit({ wrongGuess: { guess: guessText } });
+  }
+
+  sendChat(text) {
+    const room = this.room;
+    if (!room) return;
+    const me = room.players.find((p) => p.token === (this.viewerToken || room.hostToken));
+    const clean = (text || '').trim().slice(0, 180);
+    if (!me || !clean) return;
+    this._feed({
+      type: 'chat',
+      playerToken: me.token,
+      playerName: me.name,
+      playerAvatar: me.avatar,
+      text: clean,
+    });
+    this._emit();
+  }
+
+  // ------------------------------------------------------------- endings
+
+  endRound() {
+    const room = this.room;
+    if (!room) return;
+    room.activeQuestion = null;
+    room.turnEndsAt = null;
+
+    if (room.currentRound >= room.settings.totalRounds) {
+      room.status = 'game_over';
+      const winner = [...room.players].sort((a, b) => b.score - a.score)[0];
+      this._feed({
+        type: 'winner',
+        text: {
+          en: `🏆 Mabrouk ${winner?.name}! Champion of the Majlis with ${winner?.score} pts!`,
+          fr: `🏆 Mabrouk ${winner?.name} ! Grand Champion avec ${winner?.score} pts !`,
+          ma: `🏆 مبروك ${winner?.name}! بطل الجلسة بـ ${winner?.score} نقطة!`,
+        },
+      });
+    } else {
+      room.status = 'round_end';
+      this._feed({
+        type: 'system',
+        text: {
+          en: `✨ Round ${room.currentRound} complete! All forehead cards are now revealed.`,
+          fr: `✨ Manche ${room.currentRound} terminée ! Toutes les cartes sont dévoilées.`,
+          ma: `✨ سالات الجولة ${room.currentRound}! بانت الكارطة ديال كل واحد.`,
+        },
+      });
+    }
+    this._emit();
+  }
+
+  nextRound() {
+    const room = this.room;
+    if (!room) return;
+    if (room.status === 'round_end') this.startRound({ resetMatch: false });
+    else if (room.status === 'game_over') this.startRound({ resetMatch: true });
+  }
+
+  leaveRoom() {
+    this.destroyTimersOnly();
+    this.room = null;
+  }
+}

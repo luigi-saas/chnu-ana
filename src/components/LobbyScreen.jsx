@@ -12,6 +12,7 @@ export default function LobbyScreen({
   onRemoveBot,
   onUpdateSettings,
   onStartGame,
+  isOffline = false,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -19,6 +20,7 @@ export default function LobbyScreen({
   const isHost = me?.isHost;
 
   const copyInviteLink = () => {
+    if (isOffline) return;
     const url = `${window.location.origin}?room=${room.code}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     sounds.playCopy();
@@ -53,13 +55,19 @@ export default function LobbyScreen({
           </div>
         </div>
 
-        <button
-          onClick={copyInviteLink}
-          className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-sm flex items-center gap-2 shadow-lg transition"
-        >
-          {copied ? <Check className="w-4 h-4 text-emerald-800" /> : <Copy className="w-4 h-4" />}
-          <span>{copied ? t(lang, 'copied') : t(lang, 'copyInvite')}</span>
-        </button>
+        {isOffline ? (
+          <div className="px-4 py-2.5 rounded-2xl bg-slate-900/85 border border-amber-400/35 text-amber-200 text-xs font-semibold max-w-xs text-center">
+            🤖 {t(lang, 'offlineBadge')}
+          </div>
+        ) : (
+          <button
+            onClick={copyInviteLink}
+            className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-sm flex items-center gap-2 shadow-lg transition"
+          >
+            {copied ? <Check className="w-4 h-4 text-emerald-800" /> : <Copy className="w-4 h-4" />}
+            <span>{copied ? t(lang, 'copied') : t(lang, 'copyInvite')}</span>
+          </button>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6">
@@ -256,7 +264,7 @@ export default function LobbyScreen({
           </div>
 
           {/* Public Room Toggle */}
-          <div className="flex items-center justify-between pt-2 border-t border-amber-400/15">
+          <div className={`flex items-center justify-between pt-2 border-t border-amber-400/15 ${isOffline ? 'opacity-40 pointer-events-none' : ''}`}>
             <span className="text-xs font-bold text-amber-100/90">
               {t(lang, 'publicRoomToggle')}
             </span>

@@ -163,3 +163,65 @@ test('Fuzzy guessing never confuses two different cards', () => {
   assert.equal(checkCardGuess(getCardById('northern-bald-ibis'), 'ibis').exact, true);
   assert.equal(checkCardGuess(getCardById('dizzy-dros'), 'dizzy').exact, true);
 });
+
+test('Offline Majlis (static hosting fallback) plays a full round vs bots', async () => {
+  const { OfflineMajlis } = await import('../src/lib/offlineGame.js');
+  const { getCardById: getCard } = await import('../src/shared/cards.js');
+
+  const states = [];
+  const game = new OfflineMajlis({ onState: (s) => states.push(s), viewerToken: 'me' });
+
+  game.createRoom({ playerToken: 'me', name: 'Amina', avatar: 'star', botCount: 2 });
+  assert.equal(game.room.status, 'lobby');
+  assert.equal(game.room.players.length, 3, 'host + 2 bots');
+  assert.equal(states.at(-1).playerCount ?? states.at(-1).players.length, 3);
+
+  game.updateSettings({ categories: ['food', 'animals'], totalRounds: 2, turnSeconds: 30 });
+  assert.deepEqual(game.room.settings.categories, ['food', 'animals']);
+  assert.equal(game.room.settings.totalRounds, 2);
+
+  game.startRound({ resetMatch: true });
+  assert.equal(game.room.status, 'playing');
+
+  // Anti-cheat: my own card must never be exposed in my own state
+  const myState = states.at(-1);
+  const me = myState.players.find((p) => p.token === 'me');
+  assert.equal(me.card, null, 'my unguessed forehead card must stay hidden');
+  assert.ok(me.myHiddenMeta?.category, 'but I do see my category');
+  assert.equal(myState.viewerToken, 'me');
+
+  // I can see the bots' forehead cards
+  const bots = myState.players.filter((p) => p.isBot);
+  assert.equal(bots.length, 2);
+  assert.ok(bots.every((b) => b.card?.id), 'bots forehead cards are visible to me');
+
+  // Ask a question, my own vote should be rejected (askers do not vote)
+  game.askQuestion('me', 'Am I Moroccan food?');
+  const qId = game.room.activeQuestion.id;
+  game.voteQuestion('me', qId, 'yes');
+  assert.equal(game.room.activeQuestion.votes.me, undefined);
+  // Bots vote on their own after a delay
+  await new Promise((r) => setTimeout(r, 2600));
+  assert.ok(Object.keys(game.room.activeQuestion?.votes || {}).length >= 1, 'bots answered the question');
+
+  // Clue reveal
+  game.revealClue();
+  assert.equal(game.room.players.find((p) => p.token === 'me').cluesRevealed, 1);
+
+  // Guess my own card (the answer is visible on the bots' state? No — it is MY card).
+  const myCardId = game.room.players.find((p) => p.token === 'me').cardId;
+  const myCard = getCard(myCardId);
+  game.makeGuess(myCard.names.en);
+  const after = game.room.players.find((p) => p.token === 'me');
+  assert.equal(after.guessed, true, 'correct guess is accepted in offline mode');
+  assert.ok(after.score > 0);
+
+  // Round can be finished and restarted
+  game.endRound();
+  assert.ok(['round_end', 'game_over'].includes(game.room.status));
+  game.nextRound();
+  assert.equal(game.room.status, 'playing');
+
+  game.leaveRoom();
+  game.destroy();
+});
